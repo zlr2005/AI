@@ -1,0 +1,10 @@
+{
+  "name": "plain_crop_fixed",
+  "augmentation": "crop",
+  "schedule": "fixed",
+  "residual": false,
+  "parameters": 482730,
+  "best_epoch": 36,
+  "val_accuracy": 0.8716,
+  "seconds": 688.83
+}

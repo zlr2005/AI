@@ -1,0 +1,17 @@
+{
+  "data": "data",
+  "quick": false,
+  "epochs": 40,
+  "seed": 42,
+  "split_seed": 2026,
+  "batch_size": 128,
+  "lr": 0.001,
+  "workers": 0,
+  "optimizer": "AdamW",
+  "weight_decay": 0.0005,
+  "device": "cuda",
+  "hardware": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "torch": "2.11.0+cu128",
+  "torchvision": "0.26.0+cu128",
+  "python": "3.13.12"
+}

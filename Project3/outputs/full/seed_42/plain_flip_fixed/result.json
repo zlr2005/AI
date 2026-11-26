@@ -1,0 +1,10 @@
+{
+  "name": "plain_flip_fixed",
+  "augmentation": "flip",
+  "schedule": "fixed",
+  "residual": false,
+  "parameters": 482730,
+  "best_epoch": 38,
+  "val_accuracy": 0.8674,
+  "seconds": 494.28
+}

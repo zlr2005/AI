@@ -1,0 +1,10 @@
+{
+  "name": "residual_both_cosine",
+  "augmentation": "both",
+  "schedule": "cosine",
+  "residual": true,
+  "parameters": 482730,
+  "best_epoch": 38,
+  "val_accuracy": 0.9064,
+  "seconds": 864.7
+}

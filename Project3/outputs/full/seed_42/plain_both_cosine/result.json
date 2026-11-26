@@ -1,0 +1,10 @@
+{
+  "name": "plain_both_cosine",
+  "augmentation": "both",
+  "schedule": "cosine",
+  "residual": false,
+  "parameters": 482730,
+  "best_epoch": 39,
+  "val_accuracy": 0.9078,
+  "seconds": 766.31
+}

@@ -1,0 +1,7 @@
+﻿name,augmentation,schedule,residual,parameters,best_epoch,val_accuracy,seconds
+plain_none_fixed,none,fixed,False,482730,39,0.8476,471.78
+plain_crop_fixed,crop,fixed,False,482730,36,0.8716,688.83
+plain_flip_fixed,flip,fixed,False,482730,38,0.8674,494.28
+plain_both_fixed,both,fixed,False,482730,35,0.8924,814.28
+plain_both_cosine,both,cosine,False,482730,39,0.9078,766.31
+residual_both_cosine,both,cosine,True,482730,38,0.9064,864.7

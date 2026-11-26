@@ -1,0 +1,10 @@
+{
+  "name": "plain_none_fixed",
+  "augmentation": "none",
+  "schedule": "fixed",
+  "residual": false,
+  "parameters": 482730,
+  "best_epoch": 39,
+  "val_accuracy": 0.8476,
+  "seconds": 471.78
+}

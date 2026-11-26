@@ -1,0 +1,6 @@
+/data/
+/outputs/quick/
+/outputs/reproduced/
+/.venv/
+__pycache__/
+*.py[cod]

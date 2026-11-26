@@ -1,0 +1,16 @@
+{
+  "checkpoint": "plain_both_cosine",
+  "split": "stored_validation_only",
+  "sample_seed": 71,
+  "per_group_drawn": 24,
+  "patch_side_pixels": 4,
+  "fills": [
+    "gray",
+    "image_mean"
+  ],
+  "margin": "dog_logit_minus_cat_logit",
+  "delta": "masked_margin_minus_original_margin",
+  "annotation": "annotations.csv",
+  "included": 39,
+  "excluded": 9
+}

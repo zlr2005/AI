@@ -1,0 +1,7 @@
+{
+  "augmentation_reference": "plain_both_fixed",
+  "scheduler_challenger": "plain_both_cosine",
+  "architecture_reference": "plain_both_cosine",
+  "architecture_challenger": "residual_both_cosine",
+  "final": "plain_both_cosine"
+}

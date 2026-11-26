@@ -1,0 +1,7 @@
+{
+  "validation_cats": 500,
+  "eligible_groups": {
+    "cat_to_dog": 61,
+    "cat_to_cat": 397
+  }
+}
