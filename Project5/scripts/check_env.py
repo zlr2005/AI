@@ -30,6 +30,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA, help="外部数据根目录")
     parser.add_argument("--require-data", action="store_true", help="缺少数据时返回非零退出码")
+    parser.add_argument("--require-cuda", action="store_true", help="执行一次 PyTorch CUDA 运算")
     args = parser.parse_args()
     print(f"Python {platform.python_version()} | {platform.system()} {platform.release()}")
     if sys.version_info < (3, 10):
@@ -43,6 +44,22 @@ def main() -> int:
         return 1
     print(f"Pillow {PIL.__version__} | JPEG: {Image.registered_extensions().get('.jpg')}")
     print("NVIDIA:", gpu_info())
+    if args.require_cuda:
+        try:
+            import torch
+            import transformers
+            if not torch.cuda.is_available():
+                print("当前 PyTorch 无法使用 CUDA")
+                return 1
+            x = torch.eye(2, device="cuda")
+            if not torch.equal(x @ x, x):
+                print("CUDA 矩阵运算检查失败")
+                return 1
+            print(f"torch {torch.__version__} | CUDA {torch.version.cuda} | "
+                  f"{torch.cuda.get_device_name()} | transformers {transformers.__version__}")
+        except (ImportError, OSError, RuntimeError) as exc:
+            print("GPU 环境检查失败", exc)
+            return 1
     data = args.data_dir.expanduser().resolve()
     if data.is_relative_to(ROOT):
         print("数据路径位于项目内，请通过 --data-dir 指定仓库外的目录")

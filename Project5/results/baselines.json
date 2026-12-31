@@ -1,0 +1,243 @@
+{
+  "split_sha256": "09cc89bb5e7394cf649235ccedd80fc78192ba91d299215b9e785530e578d12c",
+  "code_sha256": "f660ff930d4eccafcbafc1d6e5f112c4e7f6e9b0442b9c99031bd74c39dfbe6f",
+  "train_n": 2800,
+  "dev_n": 600,
+  "config": {
+    "seed": 42,
+    "hidden_dim": 256,
+    "dropout": 0.2,
+    "batch_size": 32,
+    "learning_rate": 0.001,
+    "weight_decay": 0.01,
+    "max_epochs": 30,
+    "patience": 5,
+    "text": {
+      "repo": "vinai/bertweet-base",
+      "revision": "b349c1243407b0dcffeabb2337497477286e27ab",
+      "files": {
+        "config.json": "0bbc3103d9207c899a0780acde7a356ab449b3e6",
+        "vocab.txt": "da70cf7f409297f3283f479fec79cb74ba6c06b7",
+        "bpe.codes": "86a9f411c8a6e5e5db5da11826dbedc9e3c37876",
+        "pytorch_model.bin": "8831d06dd76f46e41d90b213961a99929862ce2dc778f931f7ecdfabe0dd1c97"
+      },
+      "view": "T0",
+      "normalization": true,
+      "max_length": 128,
+      "dim": 768
+    },
+    "image": {
+      "repo": "openai/clip-vit-base-patch32",
+      "revision": "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268",
+      "files": {
+        "config.json": "a2a88b96561196777ca173b15309ea859f4d2ce0",
+        "preprocessor_config.json": "5a12a1eb250987a4eee0e3e7d7338c4b22724be1",
+        "pytorch_model.bin": "a63082132ba4f97a80bea76823f544493bffa8082296d62d71581a4feff1576f"
+      },
+      "view": "I0",
+      "dim": 512
+    }
+  },
+  "python": "3.13.3",
+  "platform": "Windows",
+  "packages": {
+    "torch": "2.8.0+cu128",
+    "transformers": "4.57.3",
+    "tokenizers": "0.22.2",
+    "huggingface-hub": "0.36.2",
+    "Pillow": "12.2.0",
+    "emoji": "2.15.0",
+    "numpy": "2.2.6"
+  },
+  "device": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "cuda": "12.8",
+  "M0": {
+    "constant": "positive",
+    "scores": {
+      "n": 600,
+      "labels": [
+        "positive",
+        "neutral",
+        "negative"
+      ],
+      "confusion_matrix": [
+        [
+          358,
+          0,
+          0
+        ],
+        [
+          63,
+          0,
+          0
+        ],
+        [
+          179,
+          0,
+          0
+        ]
+      ],
+      "per_class": {
+        "positive": {
+          "support": 358,
+          "precision": 0.5966666666666667,
+          "recall": 1.0,
+          "f1": 0.7473903966597077
+        },
+        "neutral": {
+          "support": 63,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "negative": {
+          "support": 179,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "accuracy": 0.5966666666666667,
+      "macro_f1": 0.24913013221990257,
+      "weighted_f1": 0.4459429366736256
+    }
+  },
+  "M1": {
+    "encoder": {
+      "cache_hit": false,
+      "cache_key": "bdbd9bb10a9192c7a7ff0774125c589067e68147e2f94c1b0c432d89a54efa35",
+      "encoder_params": 134309376,
+      "feature_shape": [
+        3400,
+        768
+      ],
+      "seconds": 31.299,
+      "peak_gpu_mib": 713.88
+    },
+    "head": {
+      "best_epoch": 5,
+      "epochs": 10,
+      "trainable_params": 198147,
+      "train_seconds": 6.981,
+      "train_peak_gpu_mib": 107.99
+    },
+    "scores": {
+      "n": 600,
+      "labels": [
+        "positive",
+        "neutral",
+        "negative"
+      ],
+      "confusion_matrix": [
+        [
+          289,
+          15,
+          54
+        ],
+        [
+          34,
+          16,
+          13
+        ],
+        [
+          54,
+          14,
+          111
+        ]
+      ],
+      "per_class": {
+        "positive": {
+          "support": 358,
+          "precision": 0.76657824933687,
+          "recall": 0.8072625698324022,
+          "f1": 0.7863945578231293
+        },
+        "neutral": {
+          "support": 63,
+          "precision": 0.35555555555555557,
+          "recall": 0.25396825396825395,
+          "f1": 0.2962962962962963
+        },
+        "negative": {
+          "support": 179,
+          "precision": 0.6235955056179775,
+          "recall": 0.6201117318435754,
+          "f1": 0.6218487394957983
+        }
+      },
+      "accuracy": 0.6933333333333334,
+      "macro_f1": 0.568179864538408,
+      "weighted_f1": 0.685844737895158
+    },
+    "total_params": 134507523
+  },
+  "M2": {
+    "encoder": {
+      "cache_hit": false,
+      "cache_key": "4bd115b01791f2e498102242d99c700895f6971ee635d756f9f0420b5de1abfe",
+      "encoder_params": 87849216,
+      "feature_shape": [
+        3400,
+        512
+      ],
+      "seconds": 62.276,
+      "peak_gpu_mib": 494.49
+    },
+    "head": {
+      "best_epoch": 7,
+      "epochs": 12,
+      "trainable_params": 132611,
+      "train_seconds": 2.192,
+      "train_peak_gpu_mib": 114.67
+    },
+    "scores": {
+      "n": 600,
+      "labels": [
+        "positive",
+        "neutral",
+        "negative"
+      ],
+      "confusion_matrix": [
+        [
+          297,
+          25,
+          36
+        ],
+        [
+          36,
+          17,
+          10
+        ],
+        [
+          61,
+          14,
+          104
+        ]
+      ],
+      "per_class": {
+        "positive": {
+          "support": 358,
+          "precision": 0.7538071065989848,
+          "recall": 0.8296089385474861,
+          "f1": 0.7898936170212766
+        },
+        "neutral": {
+          "support": 63,
+          "precision": 0.30357142857142855,
+          "recall": 0.2698412698412698,
+          "f1": 0.2857142857142857
+        },
+        "negative": {
+          "support": 179,
+          "precision": 0.6933333333333334,
+          "recall": 0.5810055865921788,
+          "f1": 0.6322188449848024
+        }
+      },
+      "accuracy": 0.6966666666666667,
+      "macro_f1": 0.5692755825734549,
+      "weighted_f1": 0.6899151469098277
+    },
+    "total_params": 87981827
+  }
+}

@@ -2,7 +2,9 @@
 
 给定社交媒体帖子及其配图，预测 `positive`、`neutral` 或 `negative`。实验将比较纯文本、纯图像和图文融合模型，分析图片在什么情况下能帮助判断情感。
 
-**阶段 03 · 数据划分与评价指标。** 已完成数据核对、分组划分、D1 普通分层对照和三分类评分函数。当前尚未训练模型或生成测试预测。[数据检查统计](results/data_audit.md) · [固定划分摘要](results/split_lock.json)
+**阶段 04 · 单模态基线。** 已在同一开发验证集上运行多数类、BERTweet 文本和 CLIP 图像基线。尚未运行多模态融合、独立留出评估或官方测试预测。
+
+[数据检查统计](results/data_audit.md) · [固定划分摘要](results/split_lock.json) · [基线配置](configs/baselines.json) · [基线结果](results/baselines.json)
 
 ## 项目结构
 
@@ -12,40 +14,52 @@ AI/
     ├── README.md
     ├── .gitignore              排除原始数据、虚拟环境、缓存与模型权重
     ├── requirements.txt        当前阶段的依赖版本
+    ├── configs/baselines.json  编码器版本、权重校验值与训练参数
     ├── src/data.py             有序清单、图文读取、指纹、提交格式校验
     ├── src/splits.py           连通分组、分层配额、D1 对照与清单读取
     ├── src/metrics.py          统一三分类评分与按 guid 对齐
+    ├── src/features.py         冻结编码器与特征缓存
+    ├── src/baselines.py        多数类、分类头和早停
+    ├── scripts/use_local_cache.ps1  项目盘下载缓存与临时目录
     ├── scripts/check_env.py    Python、Pillow、设备与外部数据路径检查
     ├── scripts/audit_data.py   清单核对、训练集统计与重复检查
     ├── scripts/make_splits.py  重建、校验和保存本地划分
-    ├── tests/                  test_data.py、test_splits.py、test_metrics.py
+    ├── scripts/download_models.py  固定版本下载与校验
+    ├── scripts/run_baselines.py    32 条试跑、完整训练与验证
+    ├── tests/                  数据、划分、指标、缓存与训练回归测试
     ├── results/data_audit.md   复核后的汇总数字
-    └── results/split_lock.json 划分统计和整体摘要，不含逐条编号
+    ├── results/split_lock.json 划分统计和整体摘要，不含逐条编号
+    └── results/baselines.json  三组开发集结果、资源开销和环境
 ~~~
 
 ## 配置环境
 
-已在 Windows 11、Python 3.13.3、Pillow 12.2.0 上验证。代码要求 Python 3.10 或更高版本，本阶段用 CPU 即可。显卡检测为可选项。以下示例使用 PowerShell。已有仓库时直接进入 Project5，无需重复克隆。
+实测环境为 Windows 11、Python 3.13.3、PyTorch 2.8.0+cu128、CUDA 12.8、RTX 5060 Laptop 8 GB。以下示例使用 PowerShell，在目标磁盘克隆仓库。已有仓库时直接进入 Project5，无需重复克隆。
 
 ~~~powershell
 git clone https://github.com/zlr2005/AI.git
 Set-Location -LiteralPath './AI/Project5'
 ~~~
 
-使用 uv 创建隔离环境。以下命令在 Project5 下执行，无需激活环境。已有虚拟环境时跳过创建步骤。
+以下命令在 Project5 下执行。每个新会话先运行缓存脚本，令项目依赖缓存、模型下载缓存和临时目录位于项目盘的 `.cache/`，仅对本次 PowerShell 会话生效。使用已安装的 Python 3.13，无需激活环境。已有虚拟环境时跳过创建步骤。
 
 ~~~powershell
-uv venv --python 3.13 .venv
+. .\scripts\use_local_cache.ps1
+uv venv --python 3.13 --no-python-downloads .venv
 $py = '.\.venv\Scripts\python.exe'
+uv pip install --python $py --index https://download.pytorch.org/whl/cu128 "torch==2.8.0+cu128"
 uv pip install --python $py -r requirements.txt
+& $py scripts/check_env.py --require-cuda
 & $py -m unittest discover -s tests -v
 ~~~
 
-没有安装 uv 时可用标准库创建环境，二选一即可。
+没有安装 uv 时也可用下面的命令。只用 CPU 时跳过指定 cu128 的安装命令，并在试跑和训练时加 `--device cpu`。单元测试不依赖课程数据、权重或 GPU。
 
 ~~~powershell
+. .\scripts\use_local_cache.ps1
 python -m venv .venv
 $py = '.\.venv\Scripts\python.exe'
+& $py -m pip install "torch==2.8.0+cu128" --index-url https://download.pytorch.org/whl/cu128
 & $py -m pip install -r requirements.txt
 & $py -m unittest discover -s tests -v
 ~~~
@@ -140,6 +154,34 @@ print(scores["macro_f1"], scores["confusion_matrix"])
 
 已按顺序对齐的标签序列可以调用 `evaluate(truth, predictions)`。跨模型对比优先使用 `evaluate_by_guid`，编号集合不一致、空输入和非法标签会触发错误。向评分函数传入字符串标签，不传整数类别、概率或测试集占位符。
 
+## 运行三个基线
+
+先按前文生成本地固定划分，再访问 [BERTweet 模型页](https://huggingface.co/vinai/bertweet-base)，按页面提示获得访问权限。首次下载须有 Hugging Face 登录状态。已有授权登录时跳过第一行，不要把令牌写进代码、配置或 Git。模型下载到 `.cache/models/`，只取配置中列出的权重与分词和预处理文件。两套文件约 1.15 GB，训练在本地离线进行。
+
+~~~powershell
+& .\.venv\Scripts\hf.exe auth login
+& $py -m scripts.download_models
+& $py -m scripts.download_models --verify-only
+& $py -m scripts.run_baselines --data-dir $data --smoke
+& $py -m scripts.run_baselines --data-dir $data
+~~~
+
+试跑仅取 train 内的 24+8 条样本，训练 1 轮并检查模板格式，不用 dev 选模，也不写正式分数。正式运行中，M0 只统计训练集多数类；M1 和 M2 分开加载冻结编码器，不交换图文特征。
+
+- **M1** 使用 BERTweet-base 自带的文本规范化和分词，最长 128 tokens。对最后一层所有非填充位置求均值，得到 768 维向量。T0 未额外删除话题或标点。
+- **M2** 使用 CLIP ViT-B/32 的默认图像缩放、中心裁剪和归一化，取视觉分支的 512 维投影向量。I0 无随机增强，不输入任何帖子文字。
+- **统一训练** 仅根据训练样本拟合各特征维的均值和标准差。分类头依次为 256 维线性层、LayerNorm、GELU、Dropout 0.2 和三分类线性层。采用普通交叉熵、AdamW、学习率 0.001、权重衰减 0.01、批大小 32、种子 42。最多 30 轮，开发集 Macro-F1 连续 5 轮未提升则停止，恢复最早达到最高分的权重。
+
+| 模型 | 最佳轮次 | Accuracy | Macro-F1 | Weighted-F1 | neutral F1 |
+|---|---:|---:|---:|---:|---:|
+| M0 恒预测 positive | — | 59.67% | 24.91% | 44.59% | 0.00% |
+| M1 BERTweet | 5 | 69.33% | 56.82% | 68.58% | 29.63% |
+| M2 CLIP 视觉分支 | 7 | 69.67% | 56.93% | 68.99% | 28.57% |
+
+表中均为 2,800 条训练、600 条开发验证、单种子结果。两个模型仅相差 2 条正确预测，尚不能据此判断哪个模态更可靠。冻结编码器权重不计入可训练参数。计时为本机实测，包含特征读取和编码器加载，显存为 PyTorch 各阶段分配峰值，不能按阶段相加。
+
+**本地文件。** `outputs/features/` 缓存特征与有序编号，核对输入字节、模型与预处理、划分、版本和顺序。每次运行将最佳分类头、开发集概率、训练历史和汇总保存在 `outputs/baselines/<运行时间>/`。不上传这些文件。正式运行加 `--save-summary` 才会更新可发布的 `results/baselines.json`。复跑时保留相同配置并检查两分支的 `cache_hit` 和预测一致性。
+
 ## 测试结果文件约定
 
 最终提交时保留老师的 `test_without_label.txt` 模板，在独立结果文件内逐行将 511 个 `null` 替换为小写的 `positive`、`neutral` 或 `negative`。不改表头、编号、行序、逗号或换行，不增加索引与概率列。
@@ -148,4 +190,8 @@ print(scores["macro_f1"], scores["confusion_matrix"])
 
 ## 参考资料与发布范围
 
-任务和提交格式依据《当代人工智能》实验五课程说明。图片读取使用 [Pillow](https://github.com/python-pillow/Pillow)。本阶段尚未引入第三方模型或论文实现。仅发布代码、依赖、说明和脱敏汇总。请勿提交课程原始数据、逐条记录、个人路径配置文件或虚拟环境。
+任务和提交格式依据《当代人工智能》实验五课程说明。仅发布代码、依赖、说明和脱敏汇总。请勿提交原始数据、逐条记录、模型权重、个人登录凭据或虚拟环境。
+
+- 文本分支采用 [BERTweet 论文](https://aclanthology.org/2020.emnlp-demos.2/) 对应的 [vinai/bertweet-base](https://huggingface.co/vinai/bertweet-base)。
+- 图像分支采用 [CLIP 论文](https://proceedings.mlr.press/v139/radford21a.html) 对应的 [openai/clip-vit-base-patch32](https://huggingface.co/openai/clip-vit-base-patch32)。
+- 模型接口与训练使用 [Transformers](https://github.com/huggingface/transformers)、[PyTorch](https://github.com/pytorch/pytorch)，图片读取使用 [Pillow](https://github.com/python-pillow/Pillow)。

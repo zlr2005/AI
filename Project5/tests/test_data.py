@@ -7,7 +7,7 @@ import unittest
 from PIL import Image
 
 from scripts.audit_data import audit, inspect, markdown, text_stats
-from src.data import TEST_FILE, TRAIN_FILE, load_manifests, parse_rows, validate_submission
+from src.data import PROJECT, TEST_FILE, TRAIN_FILE, load_manifests, parse_rows, validate_submission
 
 
 class ManifestTests(unittest.TestCase):
@@ -60,7 +60,8 @@ class ManifestTests(unittest.TestCase):
 
 class AuditTests(unittest.TestCase):
     def setUp(self):
-        temp = TemporaryDirectory()
+        # 即使系统临时目录指向项目缓存，合成数据也须满足外部数据路径约束。
+        temp = TemporaryDirectory(dir=PROJECT.parent)
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.data = self.root / "data"

@@ -1,2 +1,8 @@
 # Python >= 3.10
 Pillow==12.2.0
+numpy==2.2.6
+torch==2.8.0
+transformers==4.57.3
+huggingface-hub==0.36.2
+tokenizers==0.22.2
+emoji==2.15.0
