@@ -1,0 +1,4 @@
+{
+  "text_weights": [0.3, 0.5, 0.7, 0.9],
+  "macro_f1_tolerance": 0.005
+}

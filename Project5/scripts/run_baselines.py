@@ -27,13 +27,13 @@ def save_json(path, obj):
                     encoding="utf-8", newline="\n")
 
 
-def source_hash():
+def source_hash(extra_files=()):
     # 统一换行，兼容 Windows Git 检出。只记录代码与配置摘要，不记录用户路径。
     files = ["scripts/run_baselines.py", "scripts/download_models.py", "src/baselines.py",
              "src/features.py", "src/splits.py", "src/data.py", "src/metrics.py",
              "configs/baselines.json", "requirements.txt"]
     digest = sha256()
-    for name in files:
+    for name in [*files, *extra_files]:
         digest.update(name.encode() + b"\0")
         digest.update((PROJECT / name).read_text(encoding="utf-8").encode("utf-8") + b"\0")
     return digest.hexdigest()
@@ -56,15 +56,54 @@ def check_format(pred):
     validate_submission(template.encode(), filled.encode())
 
 
-def run(args):
-    config = json.loads(CONFIG.read_text(encoding="utf-8"))
-    if args.smoke:
-        config["max_epochs"] = 1
-    device = torch.device(args.device)
+def setup_device(name):
+    device = torch.device(name)
     if device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA 不可用，请先检查 GPU 环境或显式指定 --device cpu")
     torch.set_num_threads(4)
     torch.use_deterministic_algorithms(True)
+    return device
+
+
+def environment(device):
+    return {
+        "python": platform.python_version(), "platform": platform.system(),
+        "packages": {k: version(k) for k in ("torch", "transformers", "tokenizers",
+                                            "huggingface-hub", "Pillow", "emoji", "numpy")},
+        "device": torch.cuda.get_device_name() if device.type == "cuda" else "CPU",
+        "cuda": torch.version.cuda if device.type == "cuda" else None,
+    }
+
+
+def score_predictions(probs, dev_ids, truth, path=None):
+    pred = [LABELS[i] for i in probs.argmax(1).tolist()]
+    scores = evaluate_by_guid(truth, dict(zip(dev_ids, pred, strict=True)))
+    if path is not None:
+        save_json(path, {"ids": dev_ids, "labels": pred, "probability_order": LABELS,
+                         "probabilities": probs.tolist()})
+    return scores
+
+
+def fit_model(model_id, features, train_y, dev_ids, dev_y, config, device, out, **kwargs):
+    state, probs, training, history = train_head(features, train_y, dev_y, config, device, **kwargs)
+    truth = dict(zip(dev_ids, dev_y, strict=True))
+    scores = score_predictions(probs, dev_ids, truth, out / f"{model_id}_dev.json" if out else None)
+    if scores["macro_f1"] != history[training["best_epoch"] - 1]["macro_f1"]:
+        raise ValueError("重载最佳权重后的评分不一致")
+    if out is None:
+        check_format([LABELS[i] for i in probs.argmax(1).tolist()])
+    else:
+        torch.save(state, out / f"{model_id}.pt")
+        save_json(out / f"{model_id}_history.json", history)
+    print(model_id, training, scores, flush=True)
+    return probs, {"head": training, "scores": scores}
+
+
+def run(args):
+    config = json.loads(CONFIG.read_text(encoding="utf-8"))
+    if args.smoke:
+        config["max_epochs"] = 1
+    device = setup_device(args.device)
     train_ids, dev_ids = select_ids(args.smoke)
     ids = train_ids + dev_ids
     by_id = {s.guid: s for s in load_manifests(args.data_dir)[0]}
@@ -77,14 +116,11 @@ def run(args):
     result = {
         "split_sha256": split_hash, "code_sha256": source_hash(),
         "train_n": len(train_ids), "dev_n": len(dev_ids), "config": config,
-        "python": platform.python_version(), "platform": platform.system(),
-        "packages": {k: version(k) for k in ("torch", "transformers", "tokenizers",
-                                            "huggingface-hub", "Pillow", "emoji", "numpy")},
-        "device": torch.cuda.get_device_name() if device.type == "cuda" else "CPU",
-        "cuda": torch.version.cuda if device.type == "cuda" else None,
+        **environment(device),
         "M0": {"constant": majority, "scores": evaluate_by_guid(truth, dict.fromkeys(dev_ids, majority))},
     }
     print("train/dev:", len(train_ids), len(dev_ids), "M0:", result["M0"], flush=True)
+    out = None
     if not args.smoke:
         out = PROJECT / "outputs" / "baselines" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         out.mkdir(parents=True)
@@ -96,24 +132,12 @@ def run(args):
             config["batch_size"], device, cache=not args.smoke,
         )
         print(model_id, extraction, flush=True)
-        state, probs, training, history = train_head(features, train_y, dev_y, config, device)
-        pred = [LABELS[i] for i in probs.argmax(1).tolist()]
-        scores = evaluate_by_guid(truth, dict(zip(dev_ids, pred, strict=True)))
-        if scores["macro_f1"] != history[training["best_epoch"] - 1]["macro_f1"]:
-            raise ValueError("重载最佳权重后的评分不一致")
-        if args.smoke:
-            check_format(pred)
-        else:
-            torch.save(state, out / f"{model_id}.pt")
-            save_json(out / f"{model_id}_history.json", history)
-            save_json(out / f"{model_id}_dev.json", {"ids": dev_ids, "labels": pred,
-                     "probability_order": LABELS, "probabilities": probs.tolist()})
+        _, fitted = fit_model(model_id, features, train_y, dev_ids, dev_y, config, device, out)
         result[model_id] = {
-            "encoder": extraction, "head": training, "scores": scores,
-            "total_params": extraction["encoder_params"] + training["trainable_params"],
+            "encoder": extraction, **fitted,
+            "total_params": extraction["encoder_params"] + fitted["head"]["trainable_params"],
         }
-        print(model_id, training, scores, flush=True)
-        del features, state
+        del features
     if args.smoke:
         print("32 条训练样本检查完成，未写入开发集结果或特征缓存")
     else:

@@ -164,9 +164,9 @@ def manifest_bytes(split, groups) -> bytes:
     return ("guid,group_id,split\n" + "".join(lines)).encode("ascii")
 
 
-def load_ids(part: str, *, d1: bool = False, allow_holdout: bool = False,
-             directory: Path = MANIFEST_DIR, lock_path: Path = LOCK_PATH) -> list[str]:
-    """按已发布的摘要校验清单。留出集仅在最终独立评估时显式开启。"""
+def load_groups(part: str, *, d1: bool = False, allow_holdout: bool = False,
+                directory: Path = MANIFEST_DIR, lock_path: Path = LOCK_PATH) -> dict[str, str]:
+    """校验清单后按原序返回 guid 到组号的映射，沿用留出集访问限制。"""
     if part not in SPLITS or (part == "holdout" and (d1 or not allow_holdout)):
         raise ValueError("无效或未开放的划分")
     lock = json.loads(lock_path.read_text(encoding="utf-8"))
@@ -175,4 +175,17 @@ def load_ids(part: str, *, d1: bool = False, allow_holdout: bool = False,
     if sha256(raw).hexdigest() != lock["sha256"][name]:
         raise ValueError(f"{name} 校验失败，不能继续使用")
     rows = csv.DictReader(raw.decode("ascii").splitlines())
-    return [row["guid"] for row in rows if row["split"] == part]
+    groups = {}
+    for row in rows:
+        if row["split"] == part:
+            if row["guid"] in groups:
+                raise ValueError("划分中有重复编号")
+            groups[row["guid"]] = row["group_id"]
+    return groups
+
+
+def load_ids(part: str, *, d1: bool = False, allow_holdout: bool = False,
+             directory: Path = MANIFEST_DIR, lock_path: Path = LOCK_PATH) -> list[str]:
+    """按已发布的摘要校验清单。留出集仅在最终独立评估时显式开启。"""
+    return list(load_groups(part, d1=d1, allow_holdout=allow_holdout,
+                            directory=directory, lock_path=lock_path))

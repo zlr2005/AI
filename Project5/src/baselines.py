@@ -1,4 +1,4 @@
-"""M0 多数类和两个互相独立的单模态分类头。"""
+"""多数类、单模态分类头及单模态与融合实验共用的训练循环。"""
 
 from collections import Counter
 from copy import deepcopy
@@ -18,23 +18,32 @@ def majority_label(train_labels):
     return max(LABELS, key=counts.__getitem__)
 
 
-class Head(nn.Module):
-    def __init__(self, train_features, hidden_dim, dropout):
+def classifier(input_dim, hidden_dim, dropout):
+    return nn.Sequential(
+        nn.Linear(input_dim, hidden_dim),
+        nn.LayerNorm(hidden_dim), nn.GELU(), nn.Dropout(dropout),
+        nn.Linear(hidden_dim, len(LABELS)),
+    )
+
+
+class StandardizedHead(nn.Module):
+    def __init__(self, train_features):
         super().__init__()
         # 只拟合训练特征，均值和标准差随最佳权重一起保存。
         self.register_buffer("mean", train_features.mean(0))
         self.register_buffer("scale", train_features.std(0, unbiased=False).clamp_min(1e-6))
-        self.net = nn.Sequential(
-            nn.Linear(train_features.shape[1], hidden_dim),
-            nn.LayerNorm(hidden_dim), nn.GELU(), nn.Dropout(dropout),
-            nn.Linear(hidden_dim, len(LABELS)),
-        )
 
     def forward(self, x):
         return self.net((x - self.mean) / self.scale)
 
 
-def train_head(features, train_labels, dev_labels, config, device):
+class Head(StandardizedHead):
+    def __init__(self, train_features, hidden_dim, dropout):
+        super().__init__(train_features)
+        self.net = classifier(train_features.shape[1], hidden_dim, dropout)
+
+
+def train_head(features, train_labels, dev_labels, config, device, *, head_factory=Head):
     """输入按 train、dev 顺序拼接。以开发集 Macro-F1 选最早达到最佳值的轮次。"""
     n = len(train_labels)
     if not n or not dev_labels or len(features) != n + len(dev_labels):
@@ -47,7 +56,7 @@ def train_head(features, train_labels, dev_labels, config, device):
     train_x = features[:n].to(device)
     dev_x = features[n:].to(device)
     train_y = torch.tensor([LABEL_TO_ID[y] for y in train_labels], device=device)
-    head = Head(train_x, config["hidden_dim"], config["dropout"]).to(device)
+    head = head_factory(train_x, config["hidden_dim"], config["dropout"]).to(device)
     optimizer = torch.optim.AdamW(head.parameters(), lr=config["learning_rate"],
                                   weight_decay=config["weight_decay"])
     loss_fn = nn.CrossEntropyLoss()
