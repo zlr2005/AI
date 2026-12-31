@@ -3,21 +3,12 @@
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
-from hashlib import sha256
 from itertools import combinations
 from pathlib import Path
 import re
 import sys
 
-from src.data import DEFAULT_DATA, LABELS, PROJECT, Sample, load_manifests
-
-
-@dataclass(frozen=True)
-class Fingerprint:
-    text: bytes
-    file: bytes
-    pixels: bytes
+from src.data import DEFAULT_DATA, LABELS, PROJECT, Fingerprint, Sample, inspect_sample, load_manifests
 
 
 def text_stats(text: str) -> Counter:
@@ -42,16 +33,8 @@ def text_stats(text: str) -> Counter:
 
 
 def inspect(sample: Sample) -> tuple[str, Fingerprint | None, Counter]:
-    text, encoding = sample.read_text()
-    raw = sample.image_path.read_bytes()
-    with sample.read_image(raw) as rgb:
-        if sample.tag is None:  # 测试集只核验输入可读性
-            return encoding, None, Counter()
-        pixels = sha256(f"{rgb.width}x{rgb.height}:".encode("ascii"))
-        pixels.update(rgb.tobytes())
-        fp = Fingerprint(sha256(text.encode("utf-8")).digest(),
-                         sha256(raw).digest(), pixels.digest())
-    return encoding, fp, text_stats(text)
+    text, encoding, fp = inspect_sample(sample)
+    return encoding, fp, text_stats(text) if fp is not None else Counter()
 
 
 def duplicate_stats(records: list[tuple[Fingerprint, str]]) -> Counter:

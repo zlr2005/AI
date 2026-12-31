@@ -2,7 +2,7 @@
 
 给定社交媒体帖子及其配图，预测 `positive`、`neutral` 或 `negative`。实验将比较纯文本、纯图像和图文融合模型，分析图片在什么情况下能帮助判断情感。
 
-**阶段 02 · 数据质量检查。** 当前可以验证环境、读取图文、检查清单与重复冲突、运行合成样本测试。尚未划分验证集、训练模型或生成测试预测。[查看脱敏统计](results/data_audit.md)
+**阶段 03 · 数据划分与评价指标。** 已完成数据核对、分组划分、D1 普通分层对照和三分类评分函数。当前尚未训练模型或生成测试预测。[数据检查统计](results/data_audit.md) · [固定划分摘要](results/split_lock.json)
 
 ## 项目结构
 
@@ -12,11 +12,15 @@ AI/
     ├── README.md
     ├── .gitignore              排除原始数据、虚拟环境、缓存与模型权重
     ├── requirements.txt        当前阶段的依赖版本
-    ├── src/data.py             有序清单、图文读取、提交格式校验
+    ├── src/data.py             有序清单、图文读取、指纹、提交格式校验
+    ├── src/splits.py           连通分组、分层配额、D1 对照与清单读取
+    ├── src/metrics.py          统一三分类评分与按 guid 对齐
     ├── scripts/check_env.py    Python、Pillow、设备与外部数据路径检查
     ├── scripts/audit_data.py   清单核对、训练集统计与重复检查
-    ├── tests/test_data.py      仅用临时合成数据的自动化测试
-    └── results/data_audit.md   复核后的汇总数字
+    ├── scripts/make_splits.py  重建、校验和保存本地划分
+    ├── tests/                  test_data.py、test_splits.py、test_metrics.py
+    ├── results/data_audit.md   复核后的汇总数字
+    └── results/split_lock.json 划分统计和整体摘要，不含逐条编号
 ~~~
 
 ## 配置环境
@@ -80,6 +84,61 @@ $data = 'D:\datasets\project5'
 - 图片完整解码后按 EXIF 方向校正并转为 RGB。分别比较文本、原始图片字节、RGB 尺寸与像素内容的 SHA-256。相同文本中按无序对计数，只有标签和像素都不同时才计入同文异图对。冲突组按相同文本与相同像素联合判定。
 - 训练集词数初筛去掉网址、用户提及、开头 RT，比较保留话题和去掉话题两种处理，用正则 `\w+` 计数。无词与至多 3 词的统计有重叠。这一步不改写模型输入。
 - 测试集只检查清单、配对及解码。训练集的标签比例、文本特征和冲突统计均不含测试样本。未列入清单的图文仅核对文件名是否配对。
+
+## 重建固定划分
+
+沿用上面的 `$py` 和 `$data`，在 Project5 目录执行。默认用 4 个线程读取有标签样本。省略 `--save` 时只复算并核对已发布摘要，不写文件。
+
+~~~powershell
+& $py -m scripts.make_splits --data-dir $data --save
+~~~
+
+仅使用 4,000 条有标签数据。测试清单只用于核对格式、数量及编号互斥，不读取测试图文。将文字、原图片字节、校正后的像素中任一项完全相同的样本相连，包括传递关系。例如 A 与 B 同文、B 与 C 同图，则三者必须同属一个集合。按字典序最小的 guid 命名连通组。该规则不覆盖语义近似、裁剪或缩放导致的近重复。
+
+固定划分种子 42，先以最大余数法依次确定留出和开发集的类别配额，再按组大小从大到小放置多样本组。优先缩小多样本组的类别分配与目标比例的偏差，最后用单样本组补齐配额。若无法整组放置则停止，不拆组。后续训练改变随机种子时沿用同一划分。
+
+| 主划分 | 样本数 | positive | neutral | negative | 连通组数 |
+|---|---:|---:|---:|---:|---:|
+| train 训练 | 2,800 | 1,672 | 293 | 835 | 2,683 |
+| dev 开发验证 | 600 | 358 | 63 | 179 | 579 |
+| holdout 独立留出 | 600 | 358 | 63 | 179 | 578 |
+
+这三份数据共 3,840 个连通组，132 组含多个样本，最大组有 8 条。主划分中三份集合之间没有共享连通组或相同指纹。开发验证集用于调参与错误分析，独立留出集在模型和评估方案确定后才评分。
+
+**D1 普通分层对照**只在相同的 3,400 条 train 与 dev 样本内按类别重新随机分配，保持两个集合各类别数量不变，完全排除 holdout。分母是各自的 600 条开发样本。下表计算有多少条开发样本在对应训练集中找到重复项，同一行的各列可重叠。
+
+| 划分方法 | 同一连通组 | 文字相同 | 图片字节相同 | 图片像素相同 |
+|---|---:|---:|---:|---:|
+| 主划分 | 0 (0%) | 0 | 0 | 0 |
+| D1 普通分层 | 50 (8.33%) | 48 | 7 | 7 |
+
+这是重复率检查，两组开发样本不完全一致，不能把后续分数差都归因于泄漏。D1 仅用于对照，不用于选模。
+
+本地生成的 `outputs/splits/grouped.csv` 和 `outputs/splits/d1_random.csv` 只有 `guid,group_id,split`，不随仓库上传。脚本将训练数据整体摘要、划分人数和两份清单摘要与 `results/split_lock.json` 比较。再次执行时不会覆盖不一致的本地清单。若校验失败，先核对数据来源、Python 与 Pillow 版本以及运行的代码版本。
+
+## 读取划分和计算指标
+
+在 Project5 目录中的 Python 程序可使用以下接口。加载时会校验本地清单摘要。默认不允许读取 holdout，最终独立评估才显式启用 `allow_holdout=True`。D1 不提供 holdout。
+
+~~~python
+from src.splits import load_ids
+from src.metrics import evaluate_by_guid
+
+train_ids = load_ids("train")
+dev_ids = load_ids("dev")
+d1_dev_ids = load_ids("dev", d1=True)
+
+# 仅演示接口，使用合成标签
+scores = evaluate_by_guid(
+    {"a": "positive", "b": "neutral", "c": "negative"},
+    {"c": "negative", "a": "positive", "b": "positive"},
+)
+print(scores["macro_f1"], scores["confusion_matrix"])
+~~~
+
+标签顺序固定为 positive、neutral、negative，对应编号 0、1、2。混淆矩阵按行表示真值、按列表示预测。以 Macro-F1 为主指标，三类等权。另报 Accuracy、按真实样本数加权的 Weighted-F1、每类 Precision、Recall、F1 和样本数。分母为零时记 0，类别缺失时仍按三类计算。分数范围为 0 到 1。
+
+已按顺序对齐的标签序列可以调用 `evaluate(truth, predictions)`。跨模型对比优先使用 `evaluate_by_guid`，编号集合不一致、空输入和非法标签会触发错误。向评分函数传入字符串标签，不传整数类别、概率或测试集占位符。
 
 ## 测试结果文件约定
 

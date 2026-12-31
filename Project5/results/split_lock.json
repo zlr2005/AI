@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "seed": 42,
+  "label_order": [
+    "positive",
+    "neutral",
+    "negative"
+  ],
+  "groups": 3840,
+  "multi_sample_groups": 132,
+  "largest_group": 8,
+  "grouped": {
+    "train": {
+      "samples": 2800,
+      "groups": 2683,
+      "labels": {
+        "positive": 1672,
+        "neutral": 293,
+        "negative": 835
+      }
+    },
+    "dev": {
+      "samples": 600,
+      "groups": 579,
+      "labels": {
+        "positive": 358,
+        "neutral": 63,
+        "negative": 179
+      }
+    },
+    "holdout": {
+      "samples": 600,
+      "groups": 578,
+      "labels": {
+        "positive": 358,
+        "neutral": 63,
+        "negative": 179
+      }
+    }
+  },
+  "dev_overlap_counts": {
+    "grouped": {
+      "dev": 600,
+      "group": 0,
+      "text": 0,
+      "file": 0,
+      "pixels": 0
+    },
+    "d1_random": {
+      "dev": 600,
+      "group": 50,
+      "text": 48,
+      "file": 7,
+      "pixels": 7
+    }
+  },
+  "training_source_sha256": "07fd5ed39307c638a6995e92cd37c604c06774e082b3cfd84f9fbacbf69f7af1",
+  "sha256": {
+    "grouped.csv": "09cc89bb5e7394cf649235ccedd80fc78192ba91d299215b9e785530e578d12c",
+    "d1_random.csv": "f90c1732715e90b31dd07e3d58a51dd17707bd38efaab48c2db375643b1ed412"
+  }
+}

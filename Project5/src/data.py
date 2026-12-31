@@ -1,9 +1,11 @@
 """实验五的只读数据接口。始终保留清单中的 guid 字符串和行序。"""
 
 from dataclasses import dataclass
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 import re
+from typing import NamedTuple
 
 from PIL import Image, ImageOps
 
@@ -13,6 +15,12 @@ TRAIN_FILE = "train.txt"
 TEST_FILE = "test_without_label.txt"
 PROJECT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA = PROJECT.parent / "project5数据" / "project5"
+
+
+class Fingerprint(NamedTuple):
+    text: bytes
+    file: bytes
+    pixels: bytes
 
 
 @dataclass(frozen=True)
@@ -46,6 +54,20 @@ class Sample:
                 return ImageOps.exif_transpose(image).convert("RGB")
         except (OSError, ValueError, Image.DecompressionBombError) as exc:
             raise ValueError(f"{self.image_path.name} 图像解码失败") from exc
+
+
+def inspect_sample(sample: Sample) -> tuple[str, str, Fingerprint | None]:
+    """审计与分组共用同一指纹口径。测试图片只解码，不生成分组依据。"""
+    text, encoding = sample.read_text()
+    raw = sample.image_path.read_bytes()
+    with sample.read_image(raw) as rgb:
+        if sample.tag is None:
+            return text, encoding, None
+        pixels = sha256(f"{rgb.width}x{rgb.height}:".encode("ascii"))
+        pixels.update(rgb.tobytes())
+        fp = Fingerprint(sha256(text.encode("utf-8")).digest(),
+                         sha256(raw).digest(), pixels.digest())
+    return text, encoding, fp
 
 
 def parse_rows(raw: bytes, *, test: bool) -> list[tuple[str, str | None]]:
