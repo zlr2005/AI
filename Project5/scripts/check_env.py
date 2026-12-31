@@ -35,7 +35,13 @@ def main() -> int:
     if sys.version_info < (3, 10):
         print("需要 Python 3.10 或更高版本")
         return 1
-    print("本阶段依赖: Python 标准库")
+    try:
+        import PIL
+        from PIL import Image
+    except (ImportError, OSError):
+        print("Pillow 未安装或无法加载，请在虚拟环境中安装 requirements.txt")
+        return 1
+    print(f"Pillow {PIL.__version__} | JPEG: {Image.registered_extensions().get('.jpg')}")
     print("NVIDIA:", gpu_info())
     data = args.data_dir.expanduser().resolve()
     if data.is_relative_to(ROOT):
