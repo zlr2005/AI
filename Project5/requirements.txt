@@ -1,0 +1,2 @@
+# Stage 01 runs on Python 3.10+ with the standard library only.
+# Add tested package versions here when the corresponding code is introduced.
