@@ -43,7 +43,8 @@ class Head(StandardizedHead):
         self.net = classifier(train_features.shape[1], hidden_dim, dropout)
 
 
-def train_head(features, train_labels, dev_labels, config, device, *, head_factory=Head):
+def train_head(features, train_labels, dev_labels, config, device, *, head_factory=Head,
+               epoch_features=None):
     """输入按 train、dev 顺序拼接。以开发集 Macro-F1 选最早达到最佳值的轮次。"""
     n = len(train_labels)
     if not n or not dev_labels or len(features) != n + len(dev_labels):
@@ -64,11 +65,15 @@ def train_head(features, train_labels, dev_labels, config, device, *, head_facto
     history = []
     for epoch in range(1, config["max_epochs"] + 1):
         head.train()
+        # 始终用原始训练视图拟合标准化统计量。回调只能替换训练输入。
+        epoch_x = train_x if epoch_features is None else epoch_features(epoch, train_x)
+        if epoch_x.shape != train_x.shape:
+            raise ValueError("增强不能改变每轮训练的行数或特征维度")
         total = torch.zeros((), device=device)
         shuffled = torch.randperm(n, generator=order).to(device)
         for idx in shuffled.split(config["batch_size"]):
             optimizer.zero_grad(set_to_none=True)
-            loss = loss_fn(head(train_x[idx]), train_y[idx])
+            loss = loss_fn(head(epoch_x[idx]), train_y[idx])
             loss.backward()
             optimizer.step()
             total += loss.detach() * len(idx)
