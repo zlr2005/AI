@@ -2,7 +2,7 @@
 
 给定社交媒体帖子及其配图，预测 `positive`、`neutral` 或 `negative`。实验将比较纯文本、纯图像和图文融合模型，分析图片在什么情况下能帮助判断情感。
 
-**阶段 07 · 类别不平衡与标签噪声。** 在分组隔离的 600 条开发样本上，M3 配合 T3-noPunct、原图和普通交叉熵仍取得最高 Macro-F1（62.45%）。加权采样将中性 F1 提高到 38.66%，全体准确率下降。第五阶段 M4 等权融合的准确率仍最高（74.83%）。这些是种子 42 的开发集结果，尚未评分独立留出集或生成官方预测。
+**阶段 08 · 门控融合。** 当前开发集最高 Macro-F1 为 M5-global 的 63.41%，最高准确率仍为阶段 05 等权 M4 的 74.83%。两项指标均来自种子 42 的分组开发集，尚未评分独立留出集或生成官方预测。
 
 [数据检查统计](results/data_audit.md) · [固定划分摘要](results/split_lock.json) · [基线配置](configs/baselines.json) · [基线结果](results/baselines.json) · [融合配置](configs/fusion.json) · [融合与 D1 结果](results/fusion.json)
 
@@ -20,6 +20,7 @@ AI/
     ├── configs/fusion.json     M4 文本权重候选与选取容差
     ├── configs/preprocessing.json  文本版本、增强强度、随机种子和 TI 选取规则
     ├── configs/robustness.json  固定输入、Focal Loss 和标签平滑参数
+    ├── configs/gating.json     门控层和 CLIP 文本配置
     ├── src/data.py             有序清单、图文读取、指纹、提交格式校验
     ├── src/splits.py           连通分组、分层配额、D1 对照与清单读取
     ├── src/metrics.py          统一三分类评分与按 guid 对齐
@@ -29,6 +30,7 @@ AI/
     ├── src/preprocessing.py    文本清洗、图像变换和训练视图轮换
     ├── src/view_features.py    分词统计与额外视图的冻结特征缓存
     ├── src/robustness.py       类别权重、冲突组、软目标及一致性检查
+    ├── src/gating.py           门控结构、相似度和权重分布
     ├── scripts/use_local_cache.ps1  项目盘下载缓存与临时目录
     ├── scripts/check_env.py    Python、Pillow、设备与外部数据路径检查
     ├── scripts/audit_data.py   清单核对、训练集统计与重复检查
@@ -38,13 +40,15 @@ AI/
     ├── scripts/run_fusion.py   主划分 M1–M4 与 D1 的 M1、M3
     ├── scripts/run_preprocessing.py  M3 单因素实验和 TI 四格对照
     ├── scripts/run_robustness.py     类别不平衡与标签噪声实验
+    ├── scripts/run_gating.py         六组门控实验
     ├── tests/                  数据、划分、指标、缓存、训练和融合回归测试
     ├── results/data_audit.md   复核后的汇总数字
     ├── results/split_lock.json 划分统计和整体摘要，不含逐条编号
     ├── results/baselines.json  阶段 04 三组开发集结果、资源开销和环境
     ├── results/fusion.json     阶段 05 主表、完整调权记录与 D1 分组结果
     ├── results/preprocessing.json  阶段 06 全体、短文本与含话题子集结果
-    └── results/robustness.json     阶段 07 类别与噪声对照及冲突统计
+    ├── results/robustness.json     阶段 07 类别与噪声对照及冲突统计
+    └── results/gating.json         阶段 08 指标、门控统计和额外成本
 ~~~
 
 ## 配置环境
@@ -384,6 +388,42 @@ L3 对中性类别最有利，预测为中性的样本从 60 条降到 56 条，
 - N3 对全部训练目标使用 0.9 倍独热标签加 0.1 倍三类均匀分布，评估整体正则化。无法据此单独估计冲突样本的影响。
 
 这三种处理均未超过普通交叉熵。结论限于固定划分、当前 M3 配置和单个种子，独立留出集尚未评分。
+
+## 阶段 08 · 门控融合与图文相似度
+
+沿用阶段 07 的 T3-noPunct、I0、普通交叉熵、训练种子 42 和早停规则。各组均用 2,800 条训练样本和相同的 600 条开发样本。仅在训练集拟合标准化统计量。两个冻结编码器的输出分别经线性投影和 LayerNorm 得到 256 维 t 和 v。所有组按 `h = g × t + (1 − g) × v` 融合，再经同一结构的 MLP 分类。门控单独初始化，不改变共享投影、分类器初始化和 Dropout 随机数序列。
+
+- M5-fixed 在特征层固定 g = 0.5。M5-global 学习一个全局标量 g = sigmoid(b)，b 初始为 0。M5 用拼接的 t 和 v 经 64 维隐藏层、GELU 和输出层计算每条样本的标量门控，输出用 sigmoid 限制在 0 到 1 之间。
+- M6 加入 CLIP 图文余弦相似度 s。CLIP 文本分支对同一清洗文本独立分词，最长 77 个 token，3,400 条中有 17 条被截断。计算 s 和输入视觉投影使用完全相同的 I0 图像向量，校验编号顺序和向量内容。训练集 s 均值为 0.2693，标准差为 0.0480。M6-const 在训练和验证均输入训练均值，即标准化后的 0，与 M6 参数量和初始值相同。
+- M7 将 M6 的标量门控改为 256 个逐维系数。表中 g 为开发集均值 ± 总体标准差，M7 先按样本在维度上取均值。单个系数的整体标准差为 0.1691。g 只描述文本项的系数，不能单独证明某种模态对预测的贡献。
+
+| 模型 | 最佳轮/总轮 | Accuracy | Macro-F1 | 中性 F1 | 门控参数 | g 均值 ± 标准差 |
+|---|---:|---:|---:|---:|---:|---:|
+| M5-fixed | 15/20 | 74.17% | 62.79% | 35.94% | 0 | 0.5000 ± 0.0000 |
+| M5-global | 15/20 | 74.50% | 63.41% | 36.22% | 1 | 0.4739 ± 0.0000 |
+| M5 | 2/7 | 74.17% | 60.68% | 30.19% | 32897 | 0.4334 ± 0.2052 |
+| M6-const | 2/7 | 74.67% | 61.21% | 30.77% | 32961 | 0.4412 ± 0.1776 |
+| M6 | 2/7 | 74.67% | 61.25% | 31.07% | 32961 | 0.4411 ± 0.1771 |
+| M7 | 5/10 | 74.50% | 62.88% | 35.29% | 49536 | 0.4644 ± 0.0402 |
+
+**本轮结论。** M5-global 比 M5-fixed 的 Macro-F1 高 0.63 个百分点，比 M5 高 2.73 个百分点。M6 比 M5 提高 0.57 个百分点，但与同参数量的 M6-const 相比只高 0.03 个百分点，均答对 448 条。当前结果不足以说明逐样本调权或真实相似度有稳定收益。M7 比 M6 多 16,575 个门控参数，重载最佳权重后在训练集的 Macro-F1 为 99.03%，开发集为 62.88%，存在过拟合风险。各模型最佳轮次不同，不能把差距只归因于门控维度。多种子与独立留出复验尚未进行。
+
+### 复现门控实验
+
+在 Project5 下沿用前文的环境与外部数据路径。首次运行补齐[同版本 CLIP 分词器](https://huggingface.co/openai/clip-vit-base-patch32/tree/3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268)，已有缓存时直接使用带 `--verify-only` 的命令。
+
+~~~powershell
+. .\scripts\use_local_cache.ps1
+$py = '.\.venv\Scripts\python.exe'
+& $py -m scripts.download_models --clip-tokenizer
+& $py -m scripts.download_models --clip-tokenizer --verify-only
+& $py -m scripts.make_splits --data-dir $data --save
+& $py -m scripts.run_gating --data-dir $data
+~~~
+
+默认数据位置可省略 `--data-dir $data`。可追加 `--device cpu`。训练离线完成，只有加 `--save-summary` 才更新[公开汇总](results/gating.json)。[门控配置](configs/gating.json)记录分词器摘要和门控宽度。局部输出在 `outputs/gating/<运行时间>/`，含最优权重、训练历史、概率、CLIP 文本向量、相似度和开发集门控张量。门控行序与同目录 dev.json 一致。
+
+全套实验只额外编码一次 CLIP 文本，M6 和 M7 复用其结果。该分支含 63,428,096 个冻结参数，本次加载、分词和编码耗时 5.365 秒，峰值显存 354.75 MiB。其余组推理无需该分支。公开汇总按推理所需组件分别列出总参数。
 
 ## 测试结果文件约定
 

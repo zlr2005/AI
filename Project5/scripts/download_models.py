@@ -41,8 +41,12 @@ def model_dir(spec: dict, *, download: bool = False) -> Path:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-only", action="store_true")
+    parser.add_argument("--clip-tokenizer", action="store_true", help="同时准备阶段 08 的 CLIP 分词器")
     args = parser.parse_args()
     config = json.loads(CONFIG.read_text(encoding="utf-8"))
+    if args.clip_tokenizer:
+        gating = json.loads((PROJECT / "configs/gating.json").read_text(encoding="utf-8"))
+        config["image"]["files"].update(gating["tokenizer_files"])
     for mode in ("text", "image"):
         model_dir(config[mode], download=not args.verify_only)
         print(mode, config[mode]["repo"], config[mode]["revision"], "OK")
