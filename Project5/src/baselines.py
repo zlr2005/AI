@@ -44,7 +44,7 @@ class Head(StandardizedHead):
 
 
 def train_head(features, train_labels, dev_labels, config, device, *, head_factory=Head,
-               epoch_features=None):
+               epoch_features=None, loss_fn=None, soft_targets=None, sample_weights=None):
     """输入按 train、dev 顺序拼接。以开发集 Macro-F1 选最早达到最佳值的轮次。"""
     n = len(train_labels)
     if not n or not dev_labels or len(features) != n + len(dev_labels):
@@ -57,10 +57,21 @@ def train_head(features, train_labels, dev_labels, config, device, *, head_facto
     train_x = features[:n].to(device)
     dev_x = features[n:].to(device)
     train_y = torch.tensor([LABEL_TO_ID[y] for y in train_labels], device=device)
+    if soft_targets is not None:
+        if (soft_targets.shape != (n, len(LABELS)) or not soft_targets.is_floating_point()
+                or (soft_targets < 0).any()
+                or not torch.allclose(soft_targets.sum(1), torch.ones_like(soft_targets[:, 0]))):
+            raise ValueError("训练软标签必须为逐行归一化的三类概率")
+        train_y = soft_targets.to(device=device, dtype=train_x.dtype)
+    if sample_weights is not None:
+        if (sample_weights.shape != (n,) or not torch.isfinite(sample_weights).all()
+                or (sample_weights <= 0).any()):
+            raise ValueError("训练抽样权重必须逐条为正")
+        sample_weights = sample_weights.cpu().double()
     head = head_factory(train_x, config["hidden_dim"], config["dropout"]).to(device)
     optimizer = torch.optim.AdamW(head.parameters(), lr=config["learning_rate"],
                                   weight_decay=config["weight_decay"])
-    loss_fn = nn.CrossEntropyLoss()
+    loss_fn = nn.CrossEntropyLoss() if loss_fn is None else loss_fn.to(device)
     best, best_epoch, best_state = -1.0, 0, None
     history = []
     for epoch in range(1, config["max_epochs"] + 1):
@@ -70,7 +81,10 @@ def train_head(features, train_labels, dev_labels, config, device, *, head_facto
         if epoch_x.shape != train_x.shape:
             raise ValueError("增强不能改变每轮训练的行数或特征维度")
         total = torch.zeros((), device=device)
-        shuffled = torch.randperm(n, generator=order).to(device)
+        if sample_weights is None:
+            shuffled = torch.randperm(n, generator=order).to(device)
+        else:
+            shuffled = torch.multinomial(sample_weights, n, replacement=True, generator=order).to(device)
         for idx in shuffled.split(config["batch_size"]):
             optimizer.zero_grad(set_to_none=True)
             loss = loss_fn(head(epoch_x[idx]), train_y[idx])

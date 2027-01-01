@@ -1,0 +1,6 @@
+{
+  "text_view": "T3-noPunct",
+  "image_view": "I0",
+  "focal_gamma": 2.0,
+  "label_smoothing": 0.1
+}

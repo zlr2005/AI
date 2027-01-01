@@ -1,0 +1,576 @@
+{
+  "code_sha256": "bf129509f5e646ffeba54c65abd5b2b202962df39a01462f0a3aacd6ea32761c",
+  "split_sha256": "09cc89bb5e7394cf649235ccedd80fc78192ba91d299215b9e785530e578d12c",
+  "train_n": 2800,
+  "dev_n": 600,
+  "config": {
+    "seed": 42,
+    "hidden_dim": 256,
+    "dropout": 0.2,
+    "batch_size": 32,
+    "learning_rate": 0.001,
+    "weight_decay": 0.01,
+    "max_epochs": 30,
+    "patience": 5,
+    "text": {
+      "repo": "vinai/bertweet-base",
+      "revision": "b349c1243407b0dcffeabb2337497477286e27ab",
+      "files": {
+        "config.json": "0bbc3103d9207c899a0780acde7a356ab449b3e6",
+        "vocab.txt": "da70cf7f409297f3283f479fec79cb74ba6c06b7",
+        "bpe.codes": "86a9f411c8a6e5e5db5da11826dbedc9e3c37876",
+        "pytorch_model.bin": "8831d06dd76f46e41d90b213961a99929862ce2dc778f931f7ecdfabe0dd1c97"
+      },
+      "view": "T0",
+      "normalization": true,
+      "max_length": 128,
+      "dim": 768
+    },
+    "image": {
+      "repo": "openai/clip-vit-base-patch32",
+      "revision": "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268",
+      "files": {
+        "config.json": "a2a88b96561196777ca173b15309ea859f4d2ce0",
+        "preprocessor_config.json": "5a12a1eb250987a4eee0e3e7d7338c4b22724be1",
+        "pytorch_model.bin": "a63082132ba4f97a80bea76823f544493bffa8082296d62d71581a4feff1576f"
+      },
+      "view": "I0",
+      "dim": 512
+    }
+  },
+  "settings": {
+    "text_view": "T3-noPunct",
+    "image_view": "I0",
+    "focal_gamma": 2.0,
+    "label_smoothing": 0.1
+  },
+  "train_counts": {
+    "positive": 1672,
+    "negative": 835,
+    "neutral": 293
+  },
+  "class_weights": {
+    "positive": 0.5582137107849121,
+    "neutral": 3.1854379177093506,
+    "negative": 1.1177644729614258
+  },
+  "encoders": {
+    "text_views": {
+      "cache_key": "5faaba1f7ae4e2d8100d503e3d0c76866b9e505b4cfe95adbb9c771db1c81ad8",
+      "cache_hit": true,
+      "encoder_params": 134309376,
+      "feature_shape": [
+        3400,
+        5376
+      ],
+      "seconds": 0.202,
+      "peak_gpu_mib": 0.0
+    },
+    "I0": {
+      "cache_hit": true,
+      "cache_key": "4bd115b01791f2e498102242d99c700895f6971ee635d756f9f0420b5de1abfe",
+      "encoder_params": 87849216,
+      "feature_shape": [
+        3400,
+        512
+      ],
+      "seconds": 0.496,
+      "peak_gpu_mib": 0.0
+    }
+  },
+  "runs": {
+    "L0": {
+      "head": {
+        "best_epoch": 5,
+        "epochs": 10,
+        "trainable_params": 461827,
+        "train_seconds": 5.068,
+        "train_peak_gpu_mib": 96.96
+      },
+      "scores": {
+        "n": 600,
+        "labels": [
+          "positive",
+          "neutral",
+          "negative"
+        ],
+        "confusion_matrix": [
+          [
+            302,
+            22,
+            34
+          ],
+          [
+            29,
+            22,
+            12
+          ],
+          [
+            44,
+            16,
+            119
+          ]
+        ],
+        "per_class": {
+          "positive": {
+            "support": 358,
+            "precision": 0.8053333333333333,
+            "recall": 0.8435754189944135,
+            "f1": 0.8240109140518418
+          },
+          "neutral": {
+            "support": 63,
+            "precision": 0.36666666666666664,
+            "recall": 0.3492063492063492,
+            "f1": 0.35772357723577236
+          },
+          "negative": {
+            "support": 179,
+            "precision": 0.7212121212121212,
+            "recall": 0.664804469273743,
+            "f1": 0.6918604651162791
+          }
+        },
+        "accuracy": 0.7383333333333333,
+        "macro_f1": 0.624531652134631,
+        "weighted_f1": 0.7356258597537116
+      },
+      "train_n": 2800,
+      "train_counts": {
+        "positive": 1672,
+        "negative": 835,
+        "neutral": 293
+      },
+      "steps_per_epoch": 88,
+      "total_updates": 880,
+      "total_params": 222620419
+    },
+    "L1": {
+      "head": {
+        "best_epoch": 7,
+        "epochs": 12,
+        "trainable_params": 461827,
+        "train_seconds": 2.797,
+        "train_peak_gpu_mib": 160.96
+      },
+      "scores": {
+        "n": 600,
+        "labels": [
+          "positive",
+          "neutral",
+          "negative"
+        ],
+        "confusion_matrix": [
+          [
+            287,
+            27,
+            44
+          ],
+          [
+            27,
+            23,
+            13
+          ],
+          [
+            45,
+            13,
+            121
+          ]
+        ],
+        "per_class": {
+          "positive": {
+            "support": 358,
+            "precision": 0.7994428969359332,
+            "recall": 0.8016759776536313,
+            "f1": 0.800557880055788
+          },
+          "neutral": {
+            "support": 63,
+            "precision": 0.36507936507936506,
+            "recall": 0.36507936507936506,
+            "f1": 0.36507936507936506
+          },
+          "negative": {
+            "support": 179,
+            "precision": 0.6797752808988764,
+            "recall": 0.6759776536312849,
+            "f1": 0.6778711484593838
+          }
+        },
+        "accuracy": 0.7183333333333334,
+        "macro_f1": 0.6145027978648456,
+        "weighted_f1": 0.7182310943903364
+      },
+      "train_n": 2800,
+      "train_counts": {
+        "positive": 1672,
+        "negative": 835,
+        "neutral": 293
+      },
+      "steps_per_epoch": 88,
+      "total_updates": 1056,
+      "total_params": 222620419
+    },
+    "L2": {
+      "head": {
+        "best_epoch": 2,
+        "epochs": 7,
+        "trainable_params": 461827,
+        "train_seconds": 3.867,
+        "train_peak_gpu_mib": 160.96
+      },
+      "scores": {
+        "n": 600,
+        "labels": [
+          "positive",
+          "neutral",
+          "negative"
+        ],
+        "confusion_matrix": [
+          [
+            311,
+            16,
+            31
+          ],
+          [
+            34,
+            18,
+            11
+          ],
+          [
+            55,
+            12,
+            112
+          ]
+        ],
+        "per_class": {
+          "positive": {
+            "support": 358,
+            "precision": 0.7775,
+            "recall": 0.8687150837988827,
+            "f1": 0.820580474934037
+          },
+          "neutral": {
+            "support": 63,
+            "precision": 0.391304347826087,
+            "recall": 0.2857142857142857,
+            "f1": 0.3302752293577982
+          },
+          "negative": {
+            "support": 179,
+            "precision": 0.7272727272727273,
+            "recall": 0.6256983240223464,
+            "f1": 0.6726726726726727
+          }
+        },
+        "accuracy": 0.735,
+        "macro_f1": 0.6078427923215026,
+        "weighted_f1": 0.7249725964738916
+      },
+      "train_n": 2800,
+      "train_counts": {
+        "positive": 1672,
+        "negative": 835,
+        "neutral": 293
+      },
+      "steps_per_epoch": 88,
+      "total_updates": 616,
+      "total_params": 222620419
+    },
+    "L3": {
+      "head": {
+        "best_epoch": 7,
+        "epochs": 12,
+        "trainable_params": 461827,
+        "train_seconds": 2.781,
+        "train_peak_gpu_mib": 160.96
+      },
+      "scores": {
+        "n": 600,
+        "labels": [
+          "positive",
+          "neutral",
+          "negative"
+        ],
+        "confusion_matrix": [
+          [
+            294,
+            18,
+            46
+          ],
+          [
+            26,
+            23,
+            14
+          ],
+          [
+            47,
+            15,
+            117
+          ]
+        ],
+        "per_class": {
+          "positive": {
+            "support": 358,
+            "precision": 0.8010899182561307,
+            "recall": 0.8212290502793296,
+            "f1": 0.8110344827586207
+          },
+          "neutral": {
+            "support": 63,
+            "precision": 0.4107142857142857,
+            "recall": 0.36507936507936506,
+            "f1": 0.3865546218487395
+          },
+          "negative": {
+            "support": 179,
+            "precision": 0.6610169491525424,
+            "recall": 0.6536312849162011,
+            "f1": 0.6573033707865169
+          }
+        },
+        "accuracy": 0.7233333333333334,
+        "macro_f1": 0.618297491797959,
+        "weighted_f1": 0.7206009822914055
+      },
+      "train_n": 2800,
+      "train_counts": {
+        "positive": 1672,
+        "negative": 835,
+        "neutral": 293
+      },
+      "steps_per_epoch": 88,
+      "total_updates": 1056,
+      "total_params": 222620419
+    },
+    "N1": {
+      "head": {
+        "best_epoch": 6,
+        "epochs": 11,
+        "trainable_params": 461827,
+        "train_seconds": 2.555,
+        "train_peak_gpu_mib": 160.96
+      },
+      "scores": {
+        "n": 600,
+        "labels": [
+          "positive",
+          "neutral",
+          "negative"
+        ],
+        "confusion_matrix": [
+          [
+            296,
+            27,
+            35
+          ],
+          [
+            26,
+            21,
+            16
+          ],
+          [
+            39,
+            18,
+            122
+          ]
+        ],
+        "per_class": {
+          "positive": {
+            "support": 358,
+            "precision": 0.8199445983379502,
+            "recall": 0.8268156424581006,
+            "f1": 0.8233657858136301
+          },
+          "neutral": {
+            "support": 63,
+            "precision": 0.3181818181818182,
+            "recall": 0.3333333333333333,
+            "f1": 0.32558139534883723
+          },
+          "negative": {
+            "support": 179,
+            "precision": 0.7052023121387283,
+            "recall": 0.6815642458100558,
+            "f1": 0.6931818181818182
+          }
+        },
+        "accuracy": 0.7316666666666667,
+        "macro_f1": 0.6140429997814285,
+        "weighted_f1": 0.7322602078046697
+      },
+      "train_n": 2792,
+      "train_counts": {
+        "positive": 1668,
+        "negative": 831,
+        "neutral": 293
+      },
+      "steps_per_epoch": 88,
+      "total_updates": 968,
+      "total_params": 222620419
+    },
+    "N2": {
+      "head": {
+        "best_epoch": 5,
+        "epochs": 10,
+        "trainable_params": 461827,
+        "train_seconds": 2.387,
+        "train_peak_gpu_mib": 160.97
+      },
+      "scores": {
+        "n": 600,
+        "labels": [
+          "positive",
+          "neutral",
+          "negative"
+        ],
+        "confusion_matrix": [
+          [
+            300,
+            23,
+            35
+          ],
+          [
+            29,
+            21,
+            13
+          ],
+          [
+            42,
+            17,
+            120
+          ]
+        ],
+        "per_class": {
+          "positive": {
+            "support": 358,
+            "precision": 0.8086253369272237,
+            "recall": 0.8379888268156425,
+            "f1": 0.823045267489712
+          },
+          "neutral": {
+            "support": 63,
+            "precision": 0.3442622950819672,
+            "recall": 0.3333333333333333,
+            "f1": 0.3387096774193548
+          },
+          "negative": {
+            "support": 179,
+            "precision": 0.7142857142857143,
+            "recall": 0.6703910614525139,
+            "f1": 0.69164265129683
+          }
+        },
+        "accuracy": 0.735,
+        "macro_f1": 0.617799198735299,
+        "weighted_f1": 0.7329882500347814
+      },
+      "train_n": 2800,
+      "train_counts": {
+        "positive": 1672,
+        "negative": 835,
+        "neutral": 293
+      },
+      "steps_per_epoch": 88,
+      "total_updates": 880,
+      "total_params": 222620419
+    },
+    "N3": {
+      "head": {
+        "best_epoch": 3,
+        "epochs": 8,
+        "trainable_params": 461827,
+        "train_seconds": 2.407,
+        "train_peak_gpu_mib": 160.96
+      },
+      "scores": {
+        "n": 600,
+        "labels": [
+          "positive",
+          "neutral",
+          "negative"
+        ],
+        "confusion_matrix": [
+          [
+            302,
+            23,
+            33
+          ],
+          [
+            29,
+            21,
+            13
+          ],
+          [
+            49,
+            13,
+            117
+          ]
+        ],
+        "per_class": {
+          "positive": {
+            "support": 358,
+            "precision": 0.7947368421052632,
+            "recall": 0.8435754189944135,
+            "f1": 0.8184281842818428
+          },
+          "neutral": {
+            "support": 63,
+            "precision": 0.3684210526315789,
+            "recall": 0.3333333333333333,
+            "f1": 0.35
+          },
+          "negative": {
+            "support": 179,
+            "precision": 0.7177914110429447,
+            "recall": 0.6536312849162011,
+            "f1": 0.6842105263157895
+          }
+        },
+        "accuracy": 0.7333333333333333,
+        "macro_f1": 0.6175462368658774,
+        "weighted_f1": 0.7292016236390434
+      },
+      "train_n": 2800,
+      "train_counts": {
+        "positive": 1672,
+        "negative": 835,
+        "neutral": 293
+      },
+      "steps_per_epoch": 88,
+      "total_updates": 704,
+      "total_params": 222620419
+    }
+  },
+  "N0": "L0",
+  "python": "3.13.3",
+  "platform": "Windows",
+  "packages": {
+    "torch": "2.8.0+cu128",
+    "transformers": "4.57.3",
+    "tokenizers": "0.22.2",
+    "huggingface-hub": "0.36.2",
+    "Pillow": "12.2.0",
+    "emoji": "2.15.0",
+    "numpy": "2.2.6"
+  },
+  "device": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "cuda": "12.8",
+  "train_conflicts": {
+    "groups": 4,
+    "members": 8,
+    "labels": {
+      "positive": 4,
+      "negative": 4
+    }
+  },
+  "N2_check": {
+    "max_loss_error": 0.0,
+    "max_gradient_error": 2.7755575615628914e-17
+  },
+  "dev_conflicts": {
+    "groups": 0,
+    "members": 0,
+    "labels": {}
+  }
+}
