@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 610">
+<rect width="920" height="610" fill="#f8fafc"/>
+<g font-family="Microsoft YaHei,Arial,sans-serif" fill="#17324b">
+<text x="28" y="40" font-size="23">文本门控权重 g  ·  开发集分布与分组均值</text>
+<rect x="700" y="25" width="15.00" height="15.00" fill="#355693"/>
+<text x="722" y="39" font-size="15">M5</text>
+<rect x="790" y="25" width="15.00" height="15.00" fill="#008476"/>
+<text x="812" y="39" font-size="15">M6</text>
+<text x="28" y="82" font-size="17">各区间样本数</text>
+<text x="500" y="82" font-size="17">分组</text>
+<text x="611" y="82" font-size="15">样本数</text>
+<text x="710" y="82" font-size="15">均值  M5 / M6</text>
+<text x="32" y="395" font-size="13">0.0</text>
+<rect x="32" y="310.6779661016949" width="16.00" height="59.32" fill="#355693"/>
+<text x="32" y="304.6779661016949" font-size="10">28</text>
+<rect x="50" y="350.93220338983053" width="16.00" height="19.07" fill="#008476"/>
+<text x="50" y="344.93220338983053" font-size="10">9</text>
+<text x="76" y="395" font-size="13">0.1</text>
+<rect x="76" y="217.45762711864407" width="16.00" height="152.54" fill="#355693"/>
+<text x="76" y="211.45762711864407" font-size="10">72</text>
+<rect x="94" y="245.0" width="16.00" height="125.00" fill="#008476"/>
+<text x="94" y="239.0" font-size="10">59</text>
+<text x="120" y="395" font-size="13">0.2</text>
+<rect x="120" y="187.79661016949152" width="16.00" height="182.20" fill="#355693"/>
+<text x="120" y="181.79661016949152" font-size="10">86</text>
+<rect x="138" y="204.74576271186442" width="16.00" height="165.25" fill="#008476"/>
+<text x="138" y="198.74576271186442" font-size="10">78</text>
+<text x="164" y="395" font-size="13">0.3</text>
+<rect x="164" y="228.05084745762713" width="16.00" height="141.95" fill="#355693"/>
+<text x="164" y="222.05084745762713" font-size="10">67</text>
+<rect x="182" y="166.61016949152543" width="16.00" height="203.39" fill="#008476"/>
+<text x="182" y="160.61016949152543" font-size="10">96</text>
+<text x="208" y="395" font-size="13">0.4</text>
+<rect x="208" y="158.135593220339" width="16.00" height="211.86" fill="#355693"/>
+<text x="208" y="152.135593220339" font-size="10">100</text>
+<rect x="226" y="120.0" width="16.00" height="250.00" fill="#008476"/>
+<text x="226" y="114.0" font-size="10">118</text>
+<text x="252" y="395" font-size="13">0.5</text>
+<rect x="252" y="158.135593220339" width="16.00" height="211.86" fill="#355693"/>
+<text x="252" y="152.135593220339" font-size="10">100</text>
+<rect x="270" y="139.0677966101695" width="16.00" height="230.93" fill="#008476"/>
+<text x="270" y="133.0677966101695" font-size="10">109</text>
+<text x="296" y="395" font-size="13">0.6</text>
+<rect x="296" y="198.38983050847457" width="16.00" height="171.61" fill="#355693"/>
+<text x="296" y="192.38983050847457" font-size="10">81</text>
+<rect x="314" y="172.96610169491527" width="16.00" height="197.03" fill="#008476"/>
+<text x="314" y="166.96610169491527" font-size="10">93</text>
+<text x="340" y="395" font-size="13">0.7</text>
+<rect x="340" y="251.35593220338984" width="16.00" height="118.64" fill="#355693"/>
+<text x="340" y="245.35593220338984" font-size="10">56</text>
+<rect x="358" y="297.96610169491527" width="16.00" height="72.03" fill="#008476"/>
+<text x="358" y="291.96610169491527" font-size="10">34</text>
+<text x="384" y="395" font-size="13">0.8</text>
+<rect x="384" y="348.8135593220339" width="16.00" height="21.19" fill="#355693"/>
+<text x="384" y="342.8135593220339" font-size="10">10</text>
+<rect x="402" y="361.52542372881356" width="16.00" height="8.47" fill="#008476"/>
+<text x="402" y="355.52542372881356" font-size="10">4</text>
+<text x="428" y="395" font-size="13">0.9</text>
+<rect x="428" y="370.0" width="16.00" height="0.00" fill="#355693"/>
+<text x="428" y="364.0" font-size="10">0</text>
+<rect x="446" y="370.0" width="16.00" height="0.00" fill="#008476"/>
+<text x="446" y="364.0" font-size="10">0</text>
+<text x="466" y="395" font-size="13">1.0</text>
+<text x="28" y="444" font-size="15">g 越大，融合时的文本权重越高。</text>
+<text x="28" y="474" font-size="15">区间宽 0.1，最后一档含 1。</text>
+<text x="28" y="504" font-size="15">相似度分界取训练集三分位点。</text>
+<text x="28" y="534" font-size="15">一致与分歧按 M1 和 M2 的预测划分。</text>
+<text x="28" y="564" font-size="15">门控权重本身不能衡量配图带来的准确率变化。</text>
+<text x="500" y="119" font-size="15">0–3词</text>
+<text x="620" y="119" font-size="15">38</text>
+<rect x="667" y="105" width="32.80" height="9.00" fill="#355693"/>
+<text x="795" y="119" font-size="14">0.173</text>
+<rect x="667" y="116" width="41.12" height="9.00" fill="#008476"/>
+<text x="849" y="119" font-size="14">0.216</text>
+<text x="500" y="155" font-size="15">4–10词</text>
+<text x="620" y="155" font-size="15">212</text>
+<rect x="667" y="141" width="75.42" height="9.00" fill="#355693"/>
+<text x="795" y="155" font-size="14">0.397</text>
+<rect x="667" y="152" width="78.49" height="9.00" fill="#008476"/>
+<text x="849" y="155" font-size="14">0.413</text>
+<text x="500" y="191" font-size="15">≥11词</text>
+<text x="620" y="191" font-size="15">350</text>
+<rect x="667" y="177" width="91.92" height="9.00" fill="#355693"/>
+<text x="795" y="191" font-size="14">0.484</text>
+<rect x="667" y="188" width="91.66" height="9.00" fill="#008476"/>
+<text x="849" y="191" font-size="14">0.482</text>
+<text x="500" y="227" font-size="15">含话题</text>
+<text x="620" y="227" font-size="15">302</text>
+<rect x="667" y="213" width="82.74" height="9.00" fill="#355693"/>
+<text x="795" y="227" font-size="14">0.435</text>
+<rect x="667" y="224" width="83.37" height="9.00" fill="#008476"/>
+<text x="849" y="227" font-size="14">0.439</text>
+<text x="500" y="263" font-size="15">无话题</text>
+<text x="620" y="263" font-size="15">298</text>
+<rect x="667" y="249" width="81.94" height="9.00" fill="#355693"/>
+<text x="795" y="263" font-size="14">0.431</text>
+<rect x="667" y="260" width="84.25" height="9.00" fill="#008476"/>
+<text x="849" y="263" font-size="14">0.443</text>
+<text x="500" y="299" font-size="15">正向</text>
+<text x="620" y="299" font-size="15">358</text>
+<rect x="667" y="285" width="86.23" height="9.00" fill="#355693"/>
+<text x="795" y="299" font-size="14">0.454</text>
+<rect x="667" y="296" width="87.40" height="9.00" fill="#008476"/>
+<text x="849" y="299" font-size="14">0.460</text>
+<text x="500" y="335" font-size="15">中性</text>
+<text x="620" y="335" font-size="15">63</text>
+<rect x="667" y="321" width="70.17" height="9.00" fill="#355693"/>
+<text x="795" y="335" font-size="14">0.369</text>
+<rect x="667" y="332" width="76.29" height="9.00" fill="#008476"/>
+<text x="849" y="335" font-size="14">0.402</text>
+<text x="500" y="371" font-size="15">负向</text>
+<text x="620" y="371" font-size="15">179</text>
+<rect x="667" y="357" width="78.85" height="9.00" fill="#355693"/>
+<text x="795" y="371" font-size="14">0.415</text>
+<rect x="667" y="368" width="79.26" height="9.00" fill="#008476"/>
+<text x="849" y="371" font-size="14">0.417</text>
+<text x="500" y="407" font-size="15">低相似度</text>
+<text x="620" y="407" font-size="15">197</text>
+<rect x="667" y="393" width="76.51" height="9.00" fill="#355693"/>
+<text x="795" y="407" font-size="14">0.403</text>
+<rect x="667" y="404" width="78.31" height="9.00" fill="#008476"/>
+<text x="849" y="407" font-size="14">0.412</text>
+<text x="500" y="443" font-size="15">中相似度</text>
+<text x="620" y="443" font-size="15">208</text>
+<rect x="667" y="429" width="81.82" height="9.00" fill="#355693"/>
+<text x="795" y="443" font-size="14">0.431</text>
+<rect x="667" y="440" width="83.03" height="9.00" fill="#008476"/>
+<text x="849" y="443" font-size="14">0.437</text>
+<text x="500" y="479" font-size="15">高相似度</text>
+<text x="620" y="479" font-size="15">195</text>
+<rect x="667" y="465" width="88.80" height="9.00" fill="#355693"/>
+<text x="795" y="479" font-size="14">0.467</text>
+<rect x="667" y="476" width="90.18" height="9.00" fill="#008476"/>
+<text x="849" y="479" font-size="14">0.475</text>
+<text x="500" y="515" font-size="15">预测一致</text>
+<text x="620" y="515" font-size="15">379</text>
+<rect x="667" y="501" width="84.81" height="9.00" fill="#355693"/>
+<text x="795" y="515" font-size="14">0.446</text>
+<rect x="667" y="512" width="85.86" height="9.00" fill="#008476"/>
+<text x="849" y="515" font-size="14">0.452</text>
+<text x="500" y="551" font-size="15">预测分歧</text>
+<text x="620" y="551" font-size="15">221</text>
+<rect x="667" y="537" width="78.11" height="9.00" fill="#355693"/>
+<text x="795" y="551" font-size="14">0.411</text>
+<rect x="667" y="548" width="80.29" height="9.00" fill="#008476"/>
+<text x="849" y="551" font-size="14">0.423</text>
+</g>
+</svg>
