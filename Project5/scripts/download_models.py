@@ -42,6 +42,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-only", action="store_true")
     parser.add_argument("--clip-tokenizer", action="store_true", help="同时准备阶段 08 的 CLIP 分词器")
+    parser.add_argument("--encoders", action="store_true", help="同时准备阶段 11 四个编码器")
     args = parser.parse_args()
     config = json.loads(CONFIG.read_text(encoding="utf-8"))
     if args.clip_tokenizer:
@@ -50,3 +51,8 @@ if __name__ == "__main__":
     for mode in ("text", "image"):
         model_dir(config[mode], download=not args.verify_only)
         print(mode, config[mode]["repo"], config[mode]["revision"], "OK")
+    if args.encoders:
+        specs = json.loads((PROJECT / "configs/encoders.json").read_text(encoding="utf-8"))
+        for name, spec in specs["models"].items():
+            model_dir(spec, download=not args.verify_only)
+            print(name, spec["repo"], spec["revision"], "OK")

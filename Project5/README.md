@@ -2,7 +2,7 @@
 
 给定社交媒体帖子及其配图，预测 `positive`、`neutral` 或 `negative`。实验将比较纯文本、纯图像和图文融合模型，分析图片在什么情况下能帮助判断情感。
 
-**阶段 10 · 错误驱动迭代。** 随机遮蔽训练使 M6 在开发集少答对 7 条，本轮不采用。当前开发集最高 Macro-F1 为 M5-global 的 63.41%，最高准确率仍为阶段 05 等权 M4 的 74.83%。两项指标均来自种子 42 的分组开发集，尚未评分独立留出集或生成官方预测。
+**阶段 11 · 编码器与交叉注意力。** 本轮 CLIP 双分支拼接的 Macro-F1 为 62.62%，两种交叉注意力均未超过同源池化。当前开发集最高 Macro-F1 为 M5-global 的 63.41%，最高准确率仍为阶段 05 等权 M4 的 74.83%。两项指标均来自种子 42 的分组开发集，尚未评分独立留出集或生成官方预测。
 
 [数据检查统计](results/data_audit.md) · [固定划分摘要](results/split_lock.json) · [基线配置](configs/baselines.json) · [基线结果](results/baselines.json) · [融合配置](configs/fusion.json) · [融合与 D1 结果](results/fusion.json)
 
@@ -20,6 +20,7 @@ AI/
     ├── configs/fusion.json     M4 文本权重候选与选取容差
     ├── configs/preprocessing.json  文本版本、增强强度、随机种子和 TI 选取规则
     ├── configs/robustness.json  固定输入、Focal Loss 和标签平滑参数
+    ├── configs/encoders.json  新增编码器版本、文件校验与 M8 配置
     ├── configs/iteration.json  随机遮蔽与预设验收指标
     ├── configs/gating.json     门控层和 CLIP 文本配置
     ├── src/data.py             有序清单、图文读取、指纹、提交格式校验
@@ -32,6 +33,8 @@ AI/
     ├── src/view_features.py    分词统计与额外视图的冻结特征缓存
     ├── src/robustness.py       类别权重、冲突组、软目标及一致性检查
     ├── src/gating.py           门控结构、相似度和权重分布
+    ├── src/attention.py       局部池化与单向、双向交叉注意力
+    ├── src/encoder_features.py  冻结序列与全局特征缓存
     ├── src/iteration.py       训练期图像遮蔽与配对比较
     ├── src/diagnostics.py      错配、遮蔽、组等权统计与门控图
     ├── scripts/use_local_cache.ps1  项目盘下载缓存与临时目录
@@ -45,6 +48,7 @@ AI/
     ├── scripts/run_robustness.py     类别不平衡与标签噪声实验
     ├── scripts/run_gating.py         六组门控实验
     ├── scripts/run_diagnostics.py    R1–R6 配图诊断与本地复核抽样
+    ├── scripts/run_encoders.py       X1–X3 与 M8 对照
     ├── scripts/run_iteration.py      M6 原版与遮蔽版对照
     ├── tests/                  数据、划分、指标、缓存、训练和融合回归测试
     ├── results/data_audit.md   复核后的汇总数字
@@ -53,6 +57,7 @@ AI/
     ├── results/fusion.json     阶段 05 主表、完整调权记录与 D1 分组结果
     ├── results/preprocessing.json  阶段 06 全体、短文本与含话题子集结果
     ├── results/robustness.json     阶段 07 类别与噪声对照及冲突统计
+    ├── results/encoders.json       阶段 11 指标与资源记录
     ├── results/iteration.json      阶段 10 迭代与验收结果
     ├── results/diagnostics.json    阶段 09 配图贡献汇总
     ├── results/gates.svg           门控分布和分组均值
@@ -544,6 +549,65 @@ $diag = Get-ChildItem .\outputs\diagnostics -Directory | Where-Object { Test-Pat
 ~~~
 
 默认位置可省略 --data-dir $data。脚本检查开发集行序、原版预测、分歧组大小和基线分数。若平台差异导致基线无法复现，须先排查差异。参见[预设指标](configs/iteration.json)与[实验汇总](results/iteration.json)。追加 --save-summary 更新公开统计。逐条变化 cases.json、概率、训练历史和最佳权重只保存在 outputs/iteration/ 的本次运行目录。
+
+## 阶段 11 · 更换编码器与交叉注意力
+
+使用同一分组划分（训练 2,800，开发 600）、T3-noPunct、I0、普通交叉熵和种子 42。沿用阶段 08 的全局特征，未采用阶段 10 的图像遮蔽。每次从头训练分类头，按开发集 Macro-F1 选最佳轮次。所有编码器冻结。以下比较只有一个训练种子，未使用独立留出集。
+
+### X1–X3 先比较单模态，再固定另一分支
+
+- X1 用 [BERT](https://huggingface.co/google-bert/bert-base-uncased)、[RoBERTa](https://huggingface.co/FacebookAI/roberta-base)、BERTweet 和 CLIP 文本编码器。前三者对有效词元取均值，最长 128 个词元。CLIP 使用自身分词器和 77 词元限制，取投影后的文本表示。按纯文本 Macro-F1 选前两名，用相同 CLIP 图像分支做 M3 拼接。
+- X2 用 [ResNet50](https://huggingface.co/microsoft/resnet-50) 最后特征图的空间均值、[ViT-B/16](https://huggingface.co/google/vit-base-patch16-224) 的 CLS 和 CLIP ViT-B/32 的全局投影。固定 BERTweet 再做 M3。图像按各自处理器变为 224×224。RGB 均值和标准差分别为 ResNet50 的 (0.485, 0.456, 0.406) 与 (0.229, 0.224, 0.225)，ViT 的两组均为 (0.5, 0.5, 0.5)，CLIP 的两组约为 (0.481, 0.458, 0.408) 与 (0.269, 0.261, 0.276)。
+- X3 固定 CLIP 图像分支，比较 CLIP 文本与 BERTweet，分别跑 M3 拼接和不使用相似度的 M5 门控。各自重复的组合只训练一次。输入维度不同会改变首层参数量，比较涵盖预训练来源、分词或图像处理、表示维度与池化方式的共同影响。
+
+|模型|准确率|Macro-F1|中性 F1|分类头参数|最佳轮 / 总轮|秒|峰值 MiB|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|BERTweet|69.00%|56.88%|31.19%|198,147|5 / 10|3.22|81.6|
+|CLIP 文本|69.33%|56.29%|27.72%|132,611|5 / 10|2.01|115.5|
+|BERT|68.33%|53.80%|21.95%|198,147|1 / 6|0.96|140.2|
+|RoBERTa|67.00%|52.98%|23.40%|198,147|3 / 8|1.45|140.2|
+|CLIP 图像|69.67%|56.93%|28.57%|132,611|7 / 12|2.42|115.5|
+|ResNet50|62.50%|51.47%|30.61%|525,827|6 / 11|2.01|170.6|
+|ViT-B/16|61.50%|51.22%|33.60%|198,147|3 / 8|1.43|140.2|
+|BERTweet + CLIP 拼接|73.83%|62.45%|35.77%|461,827|5 / 10|2.73|160.6|
+|CLIP 双分支拼接|74.33%|62.62%|36.04%|396,291|6 / 11|3.49|155.3|
+|BERTweet + ResNet50 拼接|69.67%|59.18%|38.53%|855,043|5 / 10|3.00|183.1|
+|BERTweet + ViT 拼接|71.17%|59.73%|36.19%|527,363|7 / 12|2.97|162.0|
+|BERTweet + CLIP 门控|74.17%|60.68%|30.19%|429,188|2 / 7|2.76|95.0|
+|CLIP 双分支门控|74.17%|60.94%|33.68%|363,652|2 / 7|2.90|90.4|
+
+BERTweet 的纯文本 Macro-F1 比 CLIP 文本高 0.59 个百分点。加入相同 CLIP 图像后，CLIP 双分支在拼接和门控下分别领先 0.17 和 0.26 个百分点，两次排序相同，但差值较小。固定 BERTweet 时，CLIP 图像在拼接下比 ResNet50 和 ViT 分别高 3.27 和 2.72 个百分点。ViT 和 ResNet50 在单模态与融合下的排名发生互换。
+
+### M8 同源局部特征对照
+
+三组均使用 BERTweet 最后一层的 64 个文本位置和 CLIP 视觉最后一层去除 CLS 后的 49 个图像块。文本超长截断影响训练 5 条、开发 0 条。两支各投影到 128 维，使用相同初始化、归一化和分类器。池化组对有效文本位置与图像块分别取均值再拼接。单向组在池化前以文本查询图像，双向组再并行计算图像查询文本。每个方向使用 4 个头和残差连接，填充位置不参与文本池化或作为有效键。增加方向也增加参数，不能把差异全部归因于注意力方向。
+
+|模型|准确率|Macro-F1|中性 F1|分类头参数|最佳轮 / 总轮|秒|峰值 MiB|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|同源池化|73.00%|61.80%|35.40%|264,451|16 / 21|6.64|1327.2|
+|单向注意力|67.33%|59.93%|37.57%|330,499|3 / 8|4.03|1328.4|
+|双向注意力|72.50%|61.24%|36.21%|396,547|6 / 11|7.55|1339.8|
+
+单向和双向注意力比同源池化的 Macro-F1 分别低 1.88 和 0.57 个百分点。双向比单向增加 66,048 个参数，整体分数回升，仍未超过池化。两种注意力均提高中性 F1，但整体没有改善。各组早停轮次不同，表中耗时是训练总时长。相对同源池化，单向组在全部开发样本中改对 29 条、改错 63 条，双向组改对 48 条、改错 51 条。现阶段保留池化对照，阶段 13 再对候选做多种子复验。
+
+### 资源与复现
+
+[配置](configs/encoders.json)固定模型修订号、文件摘要、局部序列长度、投影宽度和头数。[结果](results/encoders.json)列出混淆矩阵、各类指标、参数量、训练耗时和峰值显存。encoders 记录首次生成缓存的成本，reused 引用阶段 08 的记录。各分支分开加载，时间和显存受设备及缓存状态影响。
+
+先按阶段 08 生成完整运行目录，沿用其外部数据路径。只下载缺少的文件，已缓存时可跳过第一条下载命令。
+
+~~~powershell
+. .\scripts\use_local_cache.ps1
+$py = '.\.venv\Scripts\python.exe'
+& $py -m scripts.download_models --clip-tokenizer --encoders
+& $py -m scripts.download_models --clip-tokenizer --encoders --verify-only
+$gate = Get-ChildItem .\outputs\gating -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'summary.json') } | Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty FullName
+& $py -m scripts.run_encoders --gating-dir $gate --data-dir $data
+& $py -m unittest discover -s tests
+~~~
+
+使用默认路径时省略 --data-dir $data。训练默认离线，追加 --save-summary 更新公开汇总。权重、逐条概率和训练历史保存在 outputs/encoders/ 下，局部特征保存在 outputs/features/ 下，均不上传。
+
 
 ## 测试结果文件约定
 
