@@ -29,8 +29,7 @@ def read(path):
     return json.loads(path.read_text(encoding="utf8"))
 
 
-def prepare(args, out):
-    device = setup_device(args.device)
+def load_inputs(args):
     train, dev = select_ids(False)
     n = len(train)
     ids = train + dev
@@ -59,6 +58,16 @@ def prepare(args, out):
     c = clip["clip_text"]
     score = similarity(c, v, clip["ids"], ids)
     torch.testing.assert_close(score, clip["similarity"])
+    return train, dev, lookup, y, t, v, c, score, meta
+
+
+def prepare(args, out):
+    device = setup_device(args.device)
+    train, dev, lookup, y, t, v, c, score, meta = load_inputs(args)
+    n = len(train)
+    folder = args.gating_dir
+    cfg, settings = meta["config"], meta["settings"]
+    td, vd = cfg["text"]["dim"], cfg["image"]["dim"]
     tv = torch.cat((t, v), 1)
     full = torch.cat((tv, score), 1)
     heads = {}

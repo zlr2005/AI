@@ -1,0 +1,9 @@
+{
+  "image_drop": 0.10,
+  "mask_seed": 1042,
+  "dev_n": 600,
+  "target_n": 221,
+  "broken_below": 42,
+  "net_above": 34,
+  "macro_floor": 0.6124730950138185
+}
