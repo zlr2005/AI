@@ -2,7 +2,7 @@
 
 给定社交媒体帖子及其配图，预测 `positive`、`neutral` 或 `negative`。实验将比较纯文本、纯图像和图文融合模型，分析图片在什么情况下能帮助判断情感。
 
-**阶段 11 · 编码器与交叉注意力。** 本轮 CLIP 双分支拼接的 Macro-F1 为 62.62%，两种交叉注意力均未超过同源池化。当前开发集最高 Macro-F1 为 M5-global 的 63.41%，最高准确率仍为阶段 05 等权 M4 的 74.83%。两项指标均来自种子 42 的分组开发集，尚未评分独立留出集或生成官方预测。
+**阶段 12 · 图像衍生信息。** 描述与 OCR 联用提高了检出组分数，但全体 Macro-F1 下降。当前开发集最高 Macro-F1 为 M5-global 的 63.41%，最高准确率仍为阶段 05 等权 M4 的 74.83%。两项指标均来自种子 42 的分组开发集，尚未评分独立留出集或生成官方预测。
 
 [数据检查统计](results/data_audit.md) · [固定划分摘要](results/split_lock.json) · [基线配置](configs/baselines.json) · [基线结果](results/baselines.json) · [融合配置](configs/fusion.json) · [融合与 D1 结果](results/fusion.json)
 
@@ -20,6 +20,7 @@ AI/
     ├── configs/fusion.json     M4 文本权重候选与选取容差
     ├── configs/preprocessing.json  文本版本、增强强度、随机种子和 TI 选取规则
     ├── configs/robustness.json  固定输入、Focal Loss 和标签平滑参数
+    ├── configs/auxiliary.json  BLIP 版本与 OCR 判定规则
     ├── configs/encoders.json  新增编码器版本、文件校验与 M8 配置
     ├── configs/iteration.json  随机遮蔽与预设验收指标
     ├── configs/gating.json     门控层和 CLIP 文本配置
@@ -33,6 +34,7 @@ AI/
     ├── src/view_features.py    分词统计与额外视图的冻结特征缓存
     ├── src/robustness.py       类别权重、冲突组、软目标及一致性检查
     ├── src/gating.py           门控结构、相似度和权重分布
+    ├── src/auxiliary.py       辅助通道与选择性翻转
     ├── src/attention.py       局部池化与单向、双向交叉注意力
     ├── src/encoder_features.py  冻结序列与全局特征缓存
     ├── src/iteration.py       训练期图像遮蔽与配对比较
@@ -48,6 +50,8 @@ AI/
     ├── scripts/run_robustness.py     类别不平衡与标签噪声实验
     ├── scripts/run_gating.py         六组门控实验
     ├── scripts/run_diagnostics.py    R1–R6 配图诊断与本地复核抽样
+    ├── scripts/extract_auxiliary.py  本地生成描述与识别文字
+    ├── scripts/run_auxiliary.py      X4–X6 与翻转对照
     ├── scripts/run_encoders.py       X1–X3 与 M8 对照
     ├── scripts/run_iteration.py      M6 原版与遮蔽版对照
     ├── tests/                  数据、划分、指标、缓存、训练和融合回归测试
@@ -57,6 +61,7 @@ AI/
     ├── results/fusion.json     阶段 05 主表、完整调权记录与 D1 分组结果
     ├── results/preprocessing.json  阶段 06 全体、短文本与含话题子集结果
     ├── results/robustness.json     阶段 07 类别与噪声对照及冲突统计
+    ├── results/auxiliary.json      阶段 12 覆盖率与实验指标
     ├── results/encoders.json       阶段 11 指标与资源记录
     ├── results/iteration.json      阶段 10 迭代与验收结果
     ├── results/diagnostics.json    阶段 09 配图贡献汇总
@@ -66,7 +71,7 @@ AI/
 
 ## 配置环境
 
-实测环境为 Windows 11、Python 3.13.3、PyTorch 2.8.0+cu128、CUDA 12.8、RTX 5060 Laptop 8 GB。以下示例使用 PowerShell，在目标磁盘克隆仓库。已有仓库时直接进入 Project5，无需重复克隆。
+阶段 12 的 ONNX Runtime 依赖要求 Python 3.11 或更高版本。实测环境为 Windows 11、Python 3.13.3、PyTorch 2.8.0+cu128、CUDA 12.8、RTX 5060 Laptop 8 GB。以下示例使用 PowerShell，在目标磁盘克隆仓库。已有仓库时直接进入 Project5，无需重复克隆。
 
 ~~~powershell
 git clone https://github.com/zlr2005/AI.git
@@ -608,6 +613,64 @@ $gate = Get-ChildItem .\outputs\gating -Directory | Where-Object { Test-Path (Jo
 
 使用默认路径时省略 --data-dir $data。训练默认离线，追加 --save-summary 更新公开汇总。权重、逐条概率和训练历史保存在 outputs/encoders/ 下，局部特征保存在 outputs/features/ 下，均不上传。
 
+
+## 阶段 12 · 图片描述、文字识别与选择性翻转
+
+### 通道定义与对照
+
+- [BLIP base](https://huggingface.co/Salesforce/blip-image-captioning-base) 在原始配图上生成英文描述。使用 384×384 输入、单束贪心解码、最多 24 个新词元、批量 16，GPU 半精度推理。
+- [RapidOCR](https://github.com/RapidAI/RapidOCR) 3.10.1 使用随包分发的 PP-OCRv6 small 检测与识别模型，CPU 运行，关闭方向分类，长边不超过 480 像素。保留置信度至少 0.75 的文字行，拼接后至少含 3 个字母或数字才计为检出。空结果用零向量和存在位 0 表示。未检出不代表图片无字。
+- 使用训练 2,800 条和开发 600 条，种子 42。原帖用 T3-noPunct，原图用 I0。描述与 OCR 各自用冻结 BERTweet 编码，分别最多 64 词元，不占用原帖预算。四个通道分别标准化、投影至 256 维再拼接。禁用通道的输入与投影输出均置零，统计量只由训练集拟合。
+- 六个通道组合共用宽度和初始化规则，分类头均注册 988,163 个参数，关闭的投影不参与更新。该对照与早期 M1、M3 分类头的宽度不同。文本加描述仍使用图像信息，只有原帖通道单独启用时才算纯文本。
+
+BLIP 在训练与开发集分别生成 2,800 和 600 条非空描述，耗时 207.00 秒，峰值显存 873.98 MiB。OCR 分别检出 1,176 / 2,800（42.00%）和 231 / 600（38.50%），耗时 202.14 秒。两项均完成全部 3,400 张图片，运行失败数为 0。覆盖率只表示获得输出，不能衡量文字识别准确率。
+
+### 配对结果
+
+分组列只报告 Macro-F1。改对和改错均相对于同一小组的参照行。X4–X6 与原图文比较，文本加描述与纯文本比较，翻转实验另列参照。
+
+|组合|准确率|Macro-F1|检出组|未检出组|改对 / 改错|最佳轮 / 总轮|
+|---|---:|---:|---:|---:|---:|---:|
+|原图文|74.17%|61.34%|57.79%|63.33%|—|1 / 6|
+|X4 加描述|71.33%|60.28%|59.05%|61.08%|38 / 55|5 / 10|
+|X5 加 OCR|72.17%|61.00%|61.36%|60.70%|37 / 49|3 / 8|
+|X6 加两者|73.00%|59.59%|63.17%|56.65%|25 / 32|1 / 6|
+|仅原帖|68.00%|54.44%|49.50%|57.18%|—|5 / 10|
+|原帖加描述|69.83%|55.54%|53.44%|56.58%|58 / 47|2 / 7|
+|I0 无翻转|73.67%|59.99%|54.21%|62.93%|—|1 / 6|
+|I3 普通翻转（对 I0）|72.17%|61.46%|56.30%|64.88%|42 / 51|5 / 10|
+|选择性翻转（对 I3）|73.50%|60.52%|54.61%|63.45%|51 / 43|1 / 6|
+
+原图文的整体 Macro-F1 最高。只加 OCR 下降 0.34 个百分点，联合加入两者下降 1.75 个百分点。联合组相对原图文在检出组提高 5.39 个百分点，在未检出组降低 6.67 个百分点（均按未舍入值计算）。两类辅助信息在检出组有互补迹象，但分组受图片内容和识别难度影响，不能据此断言存在稳定增益。未检出组仍接收描述，模型参数也在全体训练样本上更新。去掉直接图像特征时，加描述比仅原帖高 1.09 个百分点。
+
+### I3 选择性翻转
+
+沿用阶段 06 的 T0 原文与 M3，训练用同一批 I3 镜像特征与相同的逐轮随机数。普通翻转概率 0.5，选择性翻转只把 OCR 检出样本的翻转概率改为 0。开发集始终使用原图。无翻转和普通翻转的评分均与阶段 06 一致。
+
+与普通翻转相比，选择性翻转改对 51 条、改错 43 条，准确率提高 1.33 个百分点，但 Macro-F1 下降 0.94 个百分点，两个子集的 Macro-F1 均下降。本轮按预定主指标不采用选择性翻转，也不把辅助通道纳入默认方案。以上结果只来自种子 42，独立留出集未评分。
+
+### 人工抽查
+
+在开发集按 OCR 检出和未检出分组，按此顺序用同一个 Random(42) 各无放回抽取 8 张。赛事报名表中，OCR 读出了赛事名称和日期，BLIP 却把它描述成节日海报。人物对比图中，OCR 给出前后对照提示，BLIP 只描述了一侧的着装。未检出组中有一幅手写标语清晰可见，另有一张故障屏幕被 BLIP 补出了画面无法确认的句子。小样本说明两类辅助信息都可能遗漏或误导，不能据此估算全体错误率。
+
+### 复现
+
+[配置](configs/auxiliary.json)包含 BLIP 文件摘要、生成上限、OCR 阈值及通道预算。[脱敏结果](results/auxiliary.json)包含各类别分数、混淆矩阵、通道开关、耗时和覆盖率。先准备阶段 08 的本地特征和门控运行目录。以下沿用外部数据路径 $data，默认路径时可省略 --data-dir $data。
+
+~~~powershell
+. .\scripts\use_local_cache.ps1
+$py = '.\.venv\Scripts\python.exe'
+uv pip install --python $py -r requirements.txt
+& $py -m scripts.download_models --blip
+& $py -m scripts.download_models --blip --verify-only
+& $py -m scripts.extract_auxiliary caption --data-dir $data
+& $py -m scripts.extract_auxiliary ocr --data-dir $data
+$gate = Get-ChildItem .\outputs\gating -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'summary.json') } | Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty FullName
+& $py -m scripts.run_auxiliary --gating-dir $gate --data-dir $data
+& $py -m unittest discover -s tests
+~~~
+
+两次提取各自离线执行。首次下载后可直接校验。提取中断会停止运行，正常的空识别结果单独计入未检出。模型版本、图片摘要、行序和提取配置必须匹配。追加 --save-summary 可更新公开汇总。outputs/auxiliary/ 中的逐条描述、识别文本、预测和权重仅留在本地。
 
 ## 测试结果文件约定
 

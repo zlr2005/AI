@@ -43,6 +43,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-only", action="store_true")
     parser.add_argument("--clip-tokenizer", action="store_true", help="同时准备阶段 08 的 CLIP 分词器")
     parser.add_argument("--encoders", action="store_true", help="同时准备阶段 11 四个编码器")
+    parser.add_argument("--blip", action="store_true", help="准备阶段 12 图片描述模型")
     args = parser.parse_args()
     config = json.loads(CONFIG.read_text(encoding="utf-8"))
     if args.clip_tokenizer:
@@ -56,3 +57,7 @@ if __name__ == "__main__":
         for name, spec in specs["models"].items():
             model_dir(spec, download=not args.verify_only)
             print(name, spec["repo"], spec["revision"], "OK")
+    if args.blip:
+        spec = json.loads((PROJECT / "configs/auxiliary.json").read_text(encoding="utf-8"))["blip"]
+        model_dir(spec, download=not args.verify_only)
+        print(spec["repo"], spec["revision"], "OK")

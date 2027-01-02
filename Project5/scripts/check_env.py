@@ -33,8 +33,8 @@ def main() -> int:
     parser.add_argument("--require-cuda", action="store_true", help="执行一次 PyTorch CUDA 运算")
     args = parser.parse_args()
     print(f"Python {platform.python_version()} | {platform.system()} {platform.release()}")
-    if sys.version_info < (3, 10):
-        print("需要 Python 3.10 或更高版本")
+    if sys.version_info < (3, 11):
+        print("需要 Python 3.11 或更高版本")
         return 1
     try:
         import PIL
